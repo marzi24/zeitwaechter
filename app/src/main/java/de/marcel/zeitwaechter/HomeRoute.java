@@ -48,6 +48,12 @@ final class HomeRoute {
     static final String[] TRAVEL_NAMES = {"🚗 Auto", "🚆 Bus & Bahn", "🚲 Fahrrad", "🚶 Zu Fuß"};
 
     static final int ID_ROUTE = 4;
+    /** Regelmäßige Fahrzeit-Meldung („Heimweg jetzt: …“). */
+    static final int ID_LIVE = 5;
+    static final String CH_LIVE = "heimweg";
+    private static final int REQ_LIVE = 4242;
+    /** Google schenkt 5.000 Abfragen pro Monat; die App bremst vorher (einstellbar). */
+    static final int DEFAULT_LIMIT = 4500;
 
     // ---------------- Einstellungen ----------------
 
@@ -77,6 +83,163 @@ final class HomeRoute {
                 .apply();
     }
 
+    // ---------------- Monatsbremse ----------------
+
+    /** Höchstens so viele Abfragen pro Kalendermonat. */
+    static int monthlyLimit(Context c) {
+        return Prefs.sp(c).getInt("route_limit", DEFAULT_LIMIT);
+    }
+
+    private static String monthKey() {
+        return java.time.YearMonth.now().toString(); // z. B. "2026-12"
+    }
+
+    /** Abfragen in diesem Monat (zählt ab dem 1. wieder bei 0). */
+    static synchronized int usedThisMonth(Context c) {
+        if (!monthKey().equals(Prefs.sp(c).getString("route_count_month", ""))) return 0;
+        return Prefs.sp(c).getInt("route_count", 0);
+    }
+
+    static boolean limitReached(Context c) {
+        return usedThisMonth(c) >= monthlyLimit(c);
+    }
+
+    /** Zieht eine Abfrage vom Monatskontingent ab. false = Limit erreicht, nicht abfragen! */
+    private static synchronized boolean takeQuota(Context c) {
+        int used = usedThisMonth(c);
+        if (used >= monthlyLimit(c)) return false;
+        Prefs.sp(c).edit().putString("route_count_month", monthKey()).putInt("route_count", used + 1).commit();
+        return true;
+    }
+
+    // ---------------- Regelmäßige Fahrzeit-Meldung ----------------
+
+    static boolean liveEnabled(Context c) {
+        return Prefs.sp(c).getBoolean("route_live", false);
+    }
+
+    /** Ab dieser Uhrzeit (Minuten nach Mitternacht, Standard 16:00). */
+    static int liveFromMin(Context c) {
+        return Prefs.sp(c).getInt("route_live_from", 16 * 60);
+    }
+
+    /** Alle so viele Minuten (Standard 15). */
+    static int liveEveryMin(Context c) {
+        return Prefs.sp(c).getInt("route_live_every", 15);
+    }
+
+    static void saveLive(Context c, boolean on, int fromMin, int everyMin, int limit) {
+        Prefs.sp(c).edit()
+                .putBoolean("route_live", on)
+                .putInt("route_live_from", fromMin)
+                .putInt("route_live_every", Math.max(10, everyMin))
+                .putInt("route_limit", Math.max(0, limit))
+                .apply();
+    }
+
+    /** Darf gerade die regelmäßige Fahrzeit-Meldung laufen? */
+    static boolean liveEligible(Context c) {
+        return MODE_API.equals(mode(c)) && liveEnabled(c) && Prefs.active(c)
+                && !Prefs.PLACE_HOME.equals(Prefs.sessionPlace(c))
+                && Prefs.hasHomeLocation(c) && Prefs.hasWorkLocation(c) && !apiKey(c).isEmpty();
+    }
+
+    private static PendingIntent livePi(Context c, int flags) {
+        Intent i = new Intent(c, RouteReceiver.class);
+        return PendingIntent.getBroadcast(c, REQ_LIVE, i, flags | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    /** Plant die nächste Fahrzeit-Abfrage (oder keine, wenn ausgeschaltet/nicht eingestempelt). */
+    static void scheduleLive(Context c) {
+        cancelLive(c);
+        if (!liveEligible(c) || limitReached(c)) return;
+        long now = System.currentTimeMillis();
+        java.time.ZonedDateTime z = java.time.ZonedDateTime.now();
+        long from = z.toLocalDate().atStartOfDay(z.getZone()).plusMinutes(liveFromMin(c)).toInstant().toEpochMilli();
+        long every = liveEveryMin(c) * 60_000L;
+        long last = Prefs.sp(c).getLong("route_live_last", 0);
+        long next;
+        if (now < from) next = from;
+        else if (last >= from && last + every > now) next = last + every;
+        else next = now + 3000; // sofort
+        android.app.AlarmManager am = c.getSystemService(android.app.AlarmManager.class);
+        PendingIntent pi = livePi(c, PendingIntent.FLAG_UPDATE_CURRENT);
+        try {
+            if (SessionManager.canExact(c)) am.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, next, pi);
+            else am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, next, pi);
+        } catch (SecurityException e) {
+            am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, next, pi);
+        }
+    }
+
+    static void cancelLive(Context c) {
+        PendingIntent pi = livePi(c, PendingIntent.FLAG_NO_CREATE);
+        if (pi != null) {
+            c.getSystemService(android.app.AlarmManager.class).cancel(pi);
+            pi.cancel();
+        }
+    }
+
+    /** Fahrzeit-Meldung wegräumen (beim Ausstempeln). */
+    static void clearLive(Context c) {
+        cancelLive(c);
+        c.getSystemService(NotificationManager.class).cancel(ID_LIVE);
+    }
+
+    /** Wird vom Wecker aufgerufen: Fahrzeit abfragen, Meldung aktualisieren, nächste Abfrage planen. */
+    static void onLiveTick(Context c) {
+        if (!liveEligible(c)) {
+            clearLive(c);
+            return;
+        }
+        long now = System.currentTimeMillis();
+        java.time.ZonedDateTime z = java.time.ZonedDateTime.now();
+        long from = z.toLocalDate().atStartOfDay(z.getZone()).plusMinutes(liveFromMin(c)).toInstant().toEpochMilli();
+        if (now < from - 60_000L) { // zu früh geweckt
+            scheduleLive(c);
+            return;
+        }
+        Prefs.sp(c).edit().putLong("route_live_last", now).apply();
+        Result r = fetch(c);
+        long next = now + liveEveryMin(c) * 60_000L;
+        if (r.ok) {
+            showLive(c, "🏠 " + travelEmoji(travel(c)) + " Heimweg jetzt: " + Result.mins(r.durationSec),
+                    r.details() + "\nStand " + Fmt.time(now) + " · nächste Abfrage " + Fmt.time(next));
+        } else if (r.limitReached) {
+            showLive(c, "🏠 Fahrzeit-Abfrage pausiert",
+                    "Monatslimit von " + monthlyLimit(c) + " Abfragen erreicht – ab dem 1. geht es weiter. "
+                            + "Antippen öffnet Google Maps.");
+            return; // nicht weiter planen
+        } else {
+            showLive(c, "🏠 Heimweg: Fahrzeit gerade nicht abrufbar",
+                    r.error + "\nStand " + Fmt.time(now) + " · nächster Versuch " + Fmt.time(next));
+        }
+        scheduleLive(c);
+    }
+
+    private static void showLive(Context c, String title, String text) {
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        android.app.NotificationChannel ch = new android.app.NotificationChannel(CH_LIVE,
+                "Fahrzeit nach Hause", NotificationManager.IMPORTANCE_LOW);
+        ch.setDescription("Zeigt regelmäßig, wie lange du gerade nach Hause brauchst (ohne Ton).");
+        nm.createNotificationChannel(ch);
+        PendingIntent pi = PendingIntent.getActivity(c, 42, mapsIntent(c),
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        Notification n = new Notification.Builder(c, CH_LIVE)
+                .setSmallIcon(R.drawable.ic_stat_clock)
+                .setColor(0xFF1E5AA8)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setStyle(new Notification.BigTextStyle().bigText(text))
+                .setOnlyAlertOnce(true)
+                .setShowWhen(true)
+                .setContentIntent(pi)
+                .addAction(new Notification.Action.Builder(Icon.createWithResource(c, R.drawable.ic_stat_clock),
+                        travelEmoji(travel(c)) + " Route starten", pi).build())
+                .build();
+        nm.notify(ID_LIVE, n);
+    }
+
     static String travelName(String key) {
         for (int i = 0; i < TRAVEL_KEYS.length; i++) if (TRAVEL_KEYS[i].equals(key)) return TRAVEL_NAMES[i];
         return TRAVEL_NAMES[0];
@@ -93,7 +256,13 @@ final class HomeRoute {
         String s = (MODE_API.equals(m) ? "Fahrzeit mit Verkehr" : "Google Maps öffnen") + " · " + travelName(travel(c));
         if (!Prefs.hasHomeLocation(c)) s += " · Zuhause fehlt!";
         else if (MODE_API.equals(m) && apiKey(c).isEmpty()) s += " · Schlüssel fehlt!";
+        else if (MODE_API.equals(m) && limitReached(c)) s += " · Monatslimit erreicht";
+        else if (MODE_API.equals(m) && liveEnabled(c)) s += " · ab " + clock(liveFromMin(c)) + " alle " + liveEveryMin(c) + " Min.";
         return s;
+    }
+
+    static String clock(int min) {
+        return String.format(Locale.GERMANY, "%02d:%02d", min / 60, min % 60);
     }
 
     // ---------------- Beim automatischen Ausstempeln ----------------
@@ -104,6 +273,7 @@ final class HomeRoute {
      * Achtung: Im Modus „api“ wird hier auf das Internet gewartet – nicht im Haupt-Thread aufrufen.
      */
     static boolean onAutoClockOut(Context c, long start, long stampOut) {
+        clearLive(c);
         String m = mode(c);
         if (MODE_OFF.equals(m)) return false;
         if (stampOut - start < minMinutes(c) * 60_000L) return false; // z. B. nur kurz in der Mittagspause raus
@@ -117,7 +287,11 @@ final class HomeRoute {
         }
         // Sofort eine Meldung zeigen – sie funktioniert auch ohne Internet
         show(c, "🏠 Feierabend – Route nach Hause", head + "\nAntippen öffnet Google Maps.", true);
-        if (MODE_API.equals(m)) {
+        if (MODE_API.equals(m) && limitReached(c)) {
+            // Monatslimit erreicht: wie „Google Maps öffnen“ – nur antippen, keine Abfrage
+            show(c, "🏠 Feierabend – Route nach Hause", head + "\nFahrzeit-Abfrage pausiert (Monatslimit "
+                    + monthlyLimit(c) + " erreicht). Antippen öffnet Google Maps.", true);
+        } else if (MODE_API.equals(m)) {
             Result r = fetch(c);
             show(c, r.ok ? r.title(travel(c)) : "🏠 Feierabend – Route nach Hause",
                     head + "\n" + (r.ok ? r.details() : "Fahrzeit nicht abrufbar: " + r.error)
@@ -190,6 +364,7 @@ final class HomeRoute {
         long meters;
         String via;            // z. B. "B27"
         long arrival;          // voraussichtliche Ankunft (Millisekunden)
+        boolean limitReached;  // Monatslimit erreicht, nicht abgefragt
 
         String title(String travel) {
             return "🏠 " + travelEmoji(travel) + " " + mins(durationSec) + " nach Hause";
@@ -226,6 +401,12 @@ final class HomeRoute {
         }
         if (!Prefs.hasWorkLocation(c) || !Prefs.hasHomeLocation(c)) {
             r.error = "Arbeitsort oder Zuhause fehlt.";
+            return r;
+        }
+        // Monatsbremse: jede gesendete Abfrage zählt, auch fehlgeschlagene (lieber zu vorsichtig)
+        if (!takeQuota(c)) {
+            r.limitReached = true;
+            r.error = "Monatslimit von " + monthlyLimit(c) + " Abfragen erreicht – ab dem 1. geht es weiter.";
             return r;
         }
         HttpURLConnection con = null;

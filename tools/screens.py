@@ -67,7 +67,8 @@ def sample_history(today):
     return out
 
 
-def prefs(history, active=False, start=None, source="automatisch", latest_out=20 * 60 + 45, ot_start=None, place="b"):
+def prefs(history, active=False, start=None, source="automatisch", latest_out=20 * 60 + 45, ot_start=None, place="b",
+          extra=None):
     vals = {
         "string": {"history": json.dumps(history), "session_source": source, "work_lat": "48.491234",
                    "work_lon": "9.204321", "hourly_rate": "25.5", "warn_list": "30, 15, 5",
@@ -77,6 +78,8 @@ def prefs(history, active=False, start=None, source="automatisch", latest_out=20
         "long": {"ot_start_epochday": ot_start, "session_start": start or 0},
         "int": {"soll_min_day": 480, "start_balance_min": 35 * 60, "latest_out_min": latest_out, "radius_m": 150},
     }
+    for kind, vals_extra in (extra or {}).items():
+        vals[kind].update(vals_extra)
     lines = ["<?xml version='1.0' encoding='utf-8' standalone='yes' ?>", "<map>"]
     for k, v in vals["string"].items():
         lines.append(f'    <string name="{k}">{escape(v, {chr(34): "&quot;"})}</string>')
@@ -237,8 +240,11 @@ if tap_text("Eintrag"):
     adb("shell", "input", "keyevent", "4")
     time.sleep(1)
 
-# 5c) Route nach Hause: Einstellungen + Probe-Meldung
-write_prefs(prefs(hist, False, ot_start=ot_start))
+# 5c) Route nach Hause: Fahrzeit-Modus mit absichtlich falschem Schlüssel (prüft Internet + Fehlertext)
+write_prefs(prefs(hist, False, ot_start=ot_start, extra={
+    "string": {"route_mode": "api", "route_api_key": "AIzaTEST-falscher-Schluessel"},
+    "boolean": {"route_live": True},
+    "int": {"route_live_from": 16 * 60, "route_live_every": 15, "route_limit": 4500}}))
 launch(2)
 adb("shell", "input", "keyevent", "4")
 time.sleep(1)
@@ -247,6 +253,7 @@ swipe_up(1)
 if tap_text("Route nach Hause"):
     shot("13_route_einstellungen")
     swipe_up(1)
+    shot("13b_route_einstellungen_unten")
     if tap_text("Jetzt testen"):
         time.sleep(2)
         adb("shell", "cmd", "statusbar", "expand-notifications", check=False)

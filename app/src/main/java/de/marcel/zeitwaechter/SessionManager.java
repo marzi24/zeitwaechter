@@ -162,6 +162,7 @@ public final class SessionManager {
         Prefs.clearSession(c);
         Prefs.setLastEnd(c, manual ? System.currentTimeMillis() : stampOut, manual, place);
         cancelAlarms(c);
+        HomeRoute.clearLive(c);
         Notifier.cancelStatus(c);
         Notifier.cancelWarning(c);
     }
@@ -171,6 +172,7 @@ public final class SessionManager {
         Prefs.clearSession(c);
         Prefs.setLastEnd(c, System.currentTimeMillis(), true);
         cancelAlarms(c);
+        HomeRoute.clearLive(c);
         Notifier.cancelStatus(c);
         Notifier.cancelWarning(c);
     }
@@ -203,9 +205,11 @@ public final class SessionManager {
             setAlarm(c, am, at, pi);
             idx++;
         }
+        HomeRoute.scheduleLive(c); // regelmäßige Fahrzeit nach Hause (falls eingeschaltet)
     }
 
     public static void cancelAlarms(Context c) {
+        HomeRoute.cancelLive(c);
         AlarmManager am = c.getSystemService(AlarmManager.class);
         for (int idx = 0; idx < MAX_ALARMS; idx++) {
             PendingIntent pi = PendingIntent.getBroadcast(c, ALARM_BASE + idx,

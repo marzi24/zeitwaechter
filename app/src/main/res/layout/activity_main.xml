@@ -2541,6 +2541,68 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="" />
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="10dp" />
+                        <Switch
+                            android:id="@+id/swRouteLive"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Fahrzeit regelmäßig anzeigen, solange ich eingestempelt bin"
+                            android:textColor="@color/text"
+                            android:textSize="15sp"
+                            android:layout_marginTop="8dp" />
+                        <LinearLayout
+                            android:id="@+id/routeLiveBox"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:visibility="gone">
+
+                            <TextView
+                                style="@style/Label"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Ab Uhrzeit" />
+                            <EditText
+                                android:id="@+id/etRouteLiveFrom"
+                                style="@style/Field"
+                                android:inputType="time"
+                                android:hint="16:00" />
+                            <TextView
+                                style="@style/Label"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Alle" />
+                            <Spinner
+                                android:id="@+id/spRouteEvery"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_field"
+                                android:padding="6dp" />
+                            <TextView
+                                style="@style/Hint"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Die Meldung oben aktualisiert sich still (ohne Ton) und verschwindet beim Ausstempeln. Im Homeoffice gibt es keine Abfragen." />
+                        </LinearLayout>
+
+                        <TextView
+                            style="@style/Label"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Monatslimit für Abfragen (Google schenkt 5.000 pro Monat)" />
+                        <EditText
+                            android:id="@+id/etRouteLimit"
+                            style="@style/Field"
+                            android:inputType="number"
+                            android:hint="4500" />
+                        <TextView
+                            android:id="@+id/tvRouteUsage"
+                            style="@style/Hint"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="" />
                     </LinearLayout>
 
                     <LinearLayout
