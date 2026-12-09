@@ -255,6 +255,9 @@ if tap_text("Route nach Hause"):
     swipe_up(1)
     shot("13b_route_einstellungen_unten")
     if tap_text("Jetzt testen"):
+        time.sleep(8)  # Antwort von Google abwarten
+        shot("14a_route_test_ergebnis")
+        adb("shell", "input", "keyevent", "4")
         time.sleep(2)
         adb("shell", "cmd", "statusbar", "expand-notifications", check=False)
         time.sleep(2)
