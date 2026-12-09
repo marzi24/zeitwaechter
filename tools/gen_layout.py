@@ -400,7 +400,8 @@ settings_list = [
     tv(text='Grenzen &amp; Erinnerungen', style='GroupLabel'),
     group([srow('rowGrenzen', 'alert', 'Höchstarbeitszeit', 'tvRowGrenzen'),
            srow('rowWarn', 'bell', 'Warnungen', 'tvRowWarn'),
-           srow('rowSprueche', 'smile', 'Motivationssprüche', 'tvRowSprueche', right=sw_sprueche)]),
+           srow('rowSprueche', 'smile', 'Motivationssprüche', 'tvRowSprueche', right=sw_sprueche),
+           srow('rowRoute', 'route', 'Route nach Hause', 'tvRowRoute')]),
     tv(text='Arbeitszeit &amp; Geld', style='GroupLabel'),
     group([srow('rowSoll', 'coffee', 'Soll &amp; Pause', 'tvRowSoll'),
            srow('rowOt', 'euro', 'Überstunden', 'tvRowOt'),
@@ -537,6 +538,43 @@ sec_urlaub = section([
     hint('Urlaub und FZA zählen als erfüllter Tag (Konto ±0). Flextime nimmt die Sollzeit vom Überstundenkonto.'),
 ], id='secUrlaub', extra=['android:visibility="gone"'])
 
+def radio(id, text, sub):
+    return el('RadioButton', [f'android:id="@+id/{id}"', 'android:layout_width="match_parent"',
+                              'android:layout_height="wrap_content"', f'android:text="{text}&#10;{sub}"',
+                              'android:textColor="@color/text"', 'android:textSize="15sp"',
+                              'android:buttonTint="@color/primary"', 'android:paddingStart="8dp"',
+                              'android:paddingTop="8dp"', 'android:paddingBottom="8dp"'])
+
+
+sec_route = section([
+    label('Beim automatischen Ausstempeln'),
+    el('RadioGroup', ['android:id="@+id/rgRouteMode"', 'android:layout_width="match_parent"',
+                      'android:layout_height="wrap_content"', 'android:orientation="vertical"'], [
+        radio('rbRouteOff', 'Aus', 'Nur die normale Feierabend-Meldung'),
+        radio('rbRouteMaps', 'Google Maps öffnen', 'Antippen der Meldung startet die Route – kostenlos'),
+        radio('rbRouteApi', 'Fahrzeit mit Verkehr anzeigen', 'Fahrzeit, Stau und Ankunft direkt in der Meldung – '
+              'braucht einen eigenen Google-Schlüssel'),
+    ]),
+    hint('', id='tvRouteHome'),
+    label('Verkehrsmittel'),
+    el('Spinner', ['android:id="@+id/spTravel"', 'android:layout_width="match_parent"', 'android:layout_height="wrap_content"',
+                   'android:background="@drawable/bg_field"', 'android:padding="6dp"']),
+    lfield('Nur wenn ich mindestens so lange da war (Stunden, 0 = immer)', 'etRouteMinHours', 'numberDecimal', '4'),
+    hint('So kommt keine Routen-Meldung, wenn du nur kurz in der Mittagspause rausgehst.'),
+    ll([
+        lfield('Google-API-Schlüssel (Routes API)', 'etRouteKey', 'textNoSuggestions|textVisiblePassword',
+               'beginnt meist mit AIza…'),
+        hint('', id='tvRouteKeyHelp'),
+    ], id='routeApiBox', extra=['android:visibility="gone"']),
+    ll([
+        btn('btnRouteTest', 'Jetzt testen', w='0dp', extra=['android:layout_weight="1"']),
+        btn('btnRouteSave', 'Speichern', 'BtnFilled', w='0dp', extra=['android:layout_weight="1"',
+                                                                     'android:layout_marginStart="8dp"']),
+    ], vertical=False, extra=['android:layout_marginTop="14dp"']),
+    hint('Die Route startet immer am Arbeitsort und führt zu deinem Zuhause. Bitte nicht während der Fahrt '
+         'aufs Handy tippen – am besten die Route schon auf dem Weg zum Auto starten.'),
+], id='secRoute', extra=['android:visibility="gone"'])
+
 detail_header = ll([
     round_btn('btnBack', 'back', 'Zurück'),
     tv(id='tvDetailTitle', extra=['android:textColor="@color/text"', 'android:textSize="22sp"', 'android:textStyle="bold"',
@@ -544,7 +582,7 @@ detail_header = ll([
 ], vertical=False, extra=['android:gravity="center_vertical"', 'android:paddingTop="10dp"', 'android:paddingBottom="14dp"'])
 
 scroll_detail = scroll('scrollDetail', [detail_header, sec_setup, sec_ort, sec_home, sec_erkennung, sec_grenzen, sec_soll, sec_ot,
-                                        sec_zuschlag, sec_feiertage, sec_urlaub,
+                                        sec_zuschlag, sec_feiertage, sec_urlaub, sec_route,
                                         btn('btnSaveAll', 'Speichern', 'BtnFilled', extra=['android:layout_marginTop="4dp"',
                                                                                            'android:layout_marginBottom="28dp"'])],
                        gone=True)

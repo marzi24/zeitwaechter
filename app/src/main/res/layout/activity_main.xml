@@ -1347,6 +1347,70 @@
                             android:contentDescription="Motivationssprüche" />
                     </LinearLayout>
 
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginStart="68dp"
+                        android:background="@color/line" />
+                    <LinearLayout
+                        android:id="@+id/rowRoute"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="14dp"
+                        android:paddingTop="12dp"
+                        android:paddingBottom="12dp"
+                        android:background="?android:attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true">
+
+                        <FrameLayout
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:background="@drawable/bg_icon_soft">
+
+                            <ImageView
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:src="@drawable/ic_route"
+                                android:tint="@color/primary"
+                                android:importantForAccessibility="no"
+                                android:layout_gravity="center" />
+                        </FrameLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:layout_weight="1"
+                            android:layout_marginStart="14dp">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Route nach Hause"
+                                android:textColor="@color/text"
+                                android:textSize="15.5sp"
+                                android:textStyle="bold" />
+                            <TextView
+                                android:id="@+id/tvRowRoute"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="13sp"
+                                android:layout_marginTop="1dp" />
+                        </LinearLayout>
+
+                        <ImageView
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:src="@drawable/ic_chevron"
+                            android:tint="@color/text_secondary"
+                            android:importantForAccessibility="no" />
+                    </LinearLayout>
+
                 </LinearLayout>
 
                 <TextView
@@ -2369,6 +2433,142 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Urlaub und FZA zählen als erfüllter Tag (Konto ±0). Flextime nimmt die Sollzeit vom Überstundenkonto." />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/secRoute"
+                    style="@style/Section"
+                    android:visibility="gone">
+
+                    <TextView
+                        style="@style/Label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Beim automatischen Ausstempeln" />
+                    <RadioGroup
+                        android:id="@+id/rgRouteMode"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <RadioButton
+                            android:id="@+id/rbRouteOff"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Aus&#10;Nur die normale Feierabend-Meldung"
+                            android:textColor="@color/text"
+                            android:textSize="15sp"
+                            android:buttonTint="@color/primary"
+                            android:paddingStart="8dp"
+                            android:paddingTop="8dp"
+                            android:paddingBottom="8dp" />
+                        <RadioButton
+                            android:id="@+id/rbRouteMaps"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Google Maps öffnen&#10;Antippen der Meldung startet die Route – kostenlos"
+                            android:textColor="@color/text"
+                            android:textSize="15sp"
+                            android:buttonTint="@color/primary"
+                            android:paddingStart="8dp"
+                            android:paddingTop="8dp"
+                            android:paddingBottom="8dp" />
+                        <RadioButton
+                            android:id="@+id/rbRouteApi"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Fahrzeit mit Verkehr anzeigen&#10;Fahrzeit, Stau und Ankunft direkt in der Meldung – braucht einen eigenen Google-Schlüssel"
+                            android:textColor="@color/text"
+                            android:textSize="15sp"
+                            android:buttonTint="@color/primary"
+                            android:paddingStart="8dp"
+                            android:paddingTop="8dp"
+                            android:paddingBottom="8dp" />
+                    </RadioGroup>
+
+                    <TextView
+                        android:id="@+id/tvRouteHome"
+                        style="@style/Hint"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="" />
+                    <TextView
+                        style="@style/Label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Verkehrsmittel" />
+                    <Spinner
+                        android:id="@+id/spTravel"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_field"
+                        android:padding="6dp" />
+                    <TextView
+                        style="@style/Label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Nur wenn ich mindestens so lange da war (Stunden, 0 = immer)" />
+                    <EditText
+                        android:id="@+id/etRouteMinHours"
+                        style="@style/Field"
+                        android:inputType="numberDecimal"
+                        android:hint="4" />
+                    <TextView
+                        style="@style/Hint"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="So kommt keine Routen-Meldung, wenn du nur kurz in der Mittagspause rausgehst." />
+                    <LinearLayout
+                        android:id="@+id/routeApiBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <TextView
+                            style="@style/Label"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Google-API-Schlüssel (Routes API)" />
+                        <EditText
+                            android:id="@+id/etRouteKey"
+                            style="@style/Field"
+                            android:inputType="textNoSuggestions|textVisiblePassword"
+                            android:hint="beginnt meist mit AIza…" />
+                        <TextView
+                            android:id="@+id/tvRouteKeyHelp"
+                            style="@style/Hint"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:layout_marginTop="14dp">
+
+                        <Button
+                            android:id="@+id/btnRouteTest"
+                            style="@style/BtnTonal"
+                            android:layout_width="0dp"
+                            android:text="Jetzt testen"
+                            android:layout_weight="1" />
+                        <Button
+                            android:id="@+id/btnRouteSave"
+                            style="@style/BtnFilled"
+                            android:layout_width="0dp"
+                            android:text="Speichern"
+                            android:layout_weight="1"
+                            android:layout_marginStart="8dp" />
+                    </LinearLayout>
+
+                    <TextView
+                        style="@style/Hint"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Die Route startet immer am Arbeitsort und führt zu deinem Zuhause. Bitte nicht während der Fahrt aufs Handy tippen – am besten die Route schon auf dem Weg zum Auto starten." />
                 </LinearLayout>
 
                 <Button

@@ -1,0 +1,388 @@
+package de.marcel.zeitwaechter;
+
+import android.app.Notification;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
+import android.graphics.drawable.Icon;
+import android.net.Uri;
+import android.os.Build;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.Locale;
+
+/**
+ * „Route nach Hause“ beim automatischen Ausstempeln.
+ *
+ * Es gibt drei Einstellungen (immer nur eine aktiv):
+ *   aus  – nichts passiert, wie bisher
+ *   maps – Benachrichtigung, Antippen öffnet Google Maps mit der Route nach Hause (kostenlos)
+ *   api  – zusätzlich fragt die App bei Google die Fahrzeit mit aktuellem Verkehr ab und
+ *          schreibt sie in die Benachrichtigung (braucht einen eigenen API-Schlüssel)
+ *
+ * Start der Route ist immer der Arbeitsort, Ziel der Zuhause-Standort aus den Einstellungen.
+ */
+final class HomeRoute {
+
+    private HomeRoute() {
+    }
+
+    static final String MODE_OFF = "aus";
+    static final String MODE_MAPS = "maps";
+    static final String MODE_API = "api";
+
+    static final String[] TRAVEL_KEYS = {"drive", "transit", "bicycle", "walk"};
+    static final String[] TRAVEL_NAMES = {"🚗 Auto", "🚆 Bus & Bahn", "🚲 Fahrrad", "🚶 Zu Fuß"};
+
+    static final int ID_ROUTE = 4;
+
+    // ---------------- Einstellungen ----------------
+
+    static String mode(Context c) {
+        return Prefs.sp(c).getString("route_mode", MODE_MAPS);
+    }
+
+    static String travel(Context c) {
+        return Prefs.sp(c).getString("route_travel", "drive");
+    }
+
+    /** Nur anzeigen, wenn du mindestens so lange da warst (Minuten, 0 = immer). */
+    static int minMinutes(Context c) {
+        return Prefs.sp(c).getInt("route_min_min", 240);
+    }
+
+    static String apiKey(Context c) {
+        return Prefs.sp(c).getString("route_api_key", "").trim();
+    }
+
+    static void save(Context c, String mode, String travel, int minMinutes, String apiKey) {
+        Prefs.sp(c).edit()
+                .putString("route_mode", mode)
+                .putString("route_travel", travel)
+                .putInt("route_min_min", Math.max(0, minMinutes))
+                .putString("route_api_key", apiKey == null ? "" : apiKey.trim())
+                .apply();
+    }
+
+    static String travelName(String key) {
+        for (int i = 0; i < TRAVEL_KEYS.length; i++) if (TRAVEL_KEYS[i].equals(key)) return TRAVEL_NAMES[i];
+        return TRAVEL_NAMES[0];
+    }
+
+    static String travelEmoji(String key) {
+        return travelName(key).substring(0, travelName(key).indexOf(' '));
+    }
+
+    /** Kurzbeschreibung für die Liste in den Einstellungen. */
+    static String summary(Context c) {
+        String m = mode(c);
+        if (MODE_OFF.equals(m)) return "Aus";
+        String s = (MODE_API.equals(m) ? "Fahrzeit mit Verkehr" : "Google Maps öffnen") + " · " + travelName(travel(c));
+        if (!Prefs.hasHomeLocation(c)) s += " · Zuhause fehlt!";
+        else if (MODE_API.equals(m) && apiKey(c).isEmpty()) s += " · Schlüssel fehlt!";
+        return s;
+    }
+
+    // ---------------- Beim automatischen Ausstempeln ----------------
+
+    /**
+     * Wird nach dem automatischen Ausstempeln aufgerufen. Gibt false zurück, wenn keine Routen-Meldung
+     * gezeigt wurde (dann zeigt der Aufrufer die normale „Feierabend erkannt“-Meldung).
+     * Achtung: Im Modus „api“ wird hier auf das Internet gewartet – nicht im Haupt-Thread aufrufen.
+     */
+    static boolean onAutoClockOut(Context c, long start, long stampOut) {
+        String m = mode(c);
+        if (MODE_OFF.equals(m)) return false;
+        if (stampOut - start < minMinutes(c) * 60_000L) return false; // z. B. nur kurz in der Mittagspause raus
+
+        String head = "Ausgestempelt ca. " + Fmt.time(stampOut) + " · netto ca. "
+                + Fmt.duration(Work.netForGross(stampOut - start, Prefs.rules(c)));
+        if (!Prefs.hasHomeLocation(c)) {
+            show(c, "Feierabend erkannt", head + "\nFür die Route nach Hause zuerst in den Einstellungen "
+                    + "„Zuhause“ festlegen.", false);
+            return true;
+        }
+        // Sofort eine Meldung zeigen – sie funktioniert auch ohne Internet
+        show(c, "🏠 Feierabend – Route nach Hause", head + "\nAntippen öffnet Google Maps.", true);
+        if (MODE_API.equals(m)) {
+            Result r = fetch(c);
+            show(c, r.ok ? r.title(travel(c)) : "🏠 Feierabend – Route nach Hause",
+                    head + "\n" + (r.ok ? r.details() : "Fahrzeit nicht abrufbar: " + r.error)
+                            + "\nAntippen öffnet Google Maps.", true);
+        }
+        return true;
+    }
+
+    /** Benachrichtigung zeigen (oder aktualisieren). */
+    static void show(Context c, String title, String text, boolean withRoute) {
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        Notifier.createChannels(c);
+        Notification.Builder b = new Notification.Builder(c, Notifier.CH_INFO)
+                .setSmallIcon(R.drawable.ic_stat_clock)
+                .setColor(0xFF1E5AA8)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setStyle(new Notification.BigTextStyle().bigText(text))
+                .setOnlyAlertOnce(true)
+                .setAutoCancel(true);
+        if (withRoute) {
+            PendingIntent pi = PendingIntent.getActivity(c, 40, mapsIntent(c),
+                    PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            b.setContentIntent(pi);
+            b.addAction(new Notification.Action.Builder(Icon.createWithResource(c, R.drawable.ic_stat_clock),
+                    travelEmoji(travel(c)) + " Route starten", pi).build());
+        } else {
+            Intent open = new Intent(c, MainActivity.class);
+            open.putExtra("tab", 2);
+            open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            b.setContentIntent(PendingIntent.getActivity(c, 41, open,
+                    PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+        }
+        nm.notify(ID_ROUTE, b.build());
+    }
+
+    /** Öffnet Google Maps mit der Route vom aktuellen Standort nach Hause. */
+    static Intent mapsIntent(Context c) {
+        String mode;
+        switch (travel(c)) {
+            case "transit":
+                mode = "transit";
+                break;
+            case "bicycle":
+                mode = "bicycling";
+                break;
+            case "walk":
+                mode = "walking";
+                break;
+            default:
+                mode = "driving";
+        }
+        String url = String.format(Locale.US,
+                "https://www.google.com/maps/dir/?api=1&destination=%.6f,%.6f&travelmode=%s",
+                Prefs.homeLat(c), Prefs.homeLon(c), mode);
+        // Bei Bus & Bahn zeigt Maps die Verbindungen, sonst startet gleich die Navigation
+        if (!"transit".equals(mode)) url += "&dir_action=navigate";
+        Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return i;
+    }
+
+    // ---------------- Fahrzeit bei Google abfragen (Routes API) ----------------
+
+    static final class Result {
+        boolean ok;
+        String error;
+        long durationSec;      // mit aktuellem Verkehr
+        long staticSec;        // ohne Verkehr
+        long meters;
+        String via;            // z. B. "B27"
+        long arrival;          // voraussichtliche Ankunft (Millisekunden)
+
+        String title(String travel) {
+            return "🏠 " + travelEmoji(travel) + " " + mins(durationSec) + " nach Hause";
+        }
+
+        String details() {
+            StringBuilder sb = new StringBuilder();
+            sb.append("Ankunft ca. ").append(Fmt.time(arrival));
+            if (meters > 0) sb.append(" · ").append(String.format(Locale.GERMANY, "%.0f km", meters / 1000.0));
+            if (via != null && !via.isEmpty()) sb.append(" über ").append(via);
+            long extra = durationSec - staticSec;
+            if (staticSec > 0 && extra >= 120) {
+                sb.append("\n⚠️ Verkehr: +").append(mins(extra)).append(" (sonst ").append(mins(staticSec)).append(")");
+            } else if (staticSec > 0) {
+                sb.append("\n✅ Kaum Verkehr");
+            }
+            return sb.toString();
+        }
+
+        static String mins(long sec) {
+            long m = Math.max(1, Math.round(sec / 60.0));
+            if (m < 60) return m + " Min.";
+            return String.format(Locale.GERMANY, "%d:%02d h", m / 60, m % 60);
+        }
+    }
+
+    /** Fragt die Route Arbeitsort → Zuhause ab. Läuft synchron, also nie im Haupt-Thread aufrufen. */
+    static Result fetch(Context c) {
+        Result r = new Result();
+        String key = apiKey(c);
+        if (key.isEmpty()) {
+            r.error = "Kein API-Schlüssel eingetragen.";
+            return r;
+        }
+        if (!Prefs.hasWorkLocation(c) || !Prefs.hasHomeLocation(c)) {
+            r.error = "Arbeitsort oder Zuhause fehlt.";
+            return r;
+        }
+        HttpURLConnection con = null;
+        try {
+            String travel = travel(c);
+            JSONObject body = new JSONObject();
+            body.put("origin", waypoint(Prefs.lat(c), Prefs.lon(c)));
+            body.put("destination", waypoint(Prefs.homeLat(c), Prefs.homeLon(c)));
+            body.put("travelMode", apiTravelMode(travel));
+            // Verkehrslage gibt es nur fürs Auto
+            if ("drive".equals(travel)) body.put("routingPreference", "TRAFFIC_AWARE");
+            body.put("languageCode", "de-DE");
+            body.put("units", "METRIC");
+
+            con = (HttpURLConnection) new URL("https://routes.googleapis.com/directions/v2:computeRoutes").openConnection();
+            con.setConnectTimeout(8000);
+            con.setReadTimeout(10000);
+            con.setRequestMethod("POST");
+            con.setDoOutput(true);
+            con.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+            con.setRequestProperty("X-Goog-Api-Key", key);
+            con.setRequestProperty("X-Goog-FieldMask",
+                    "routes.duration,routes.staticDuration,routes.distanceMeters,routes.description");
+            // Damit ein auf diese App beschränkter Schlüssel funktioniert
+            con.setRequestProperty("X-Android-Package", c.getPackageName());
+            String cert = certSha1(c);
+            if (cert != null) con.setRequestProperty("X-Android-Cert", cert);
+
+            try (OutputStream os = con.getOutputStream()) {
+                os.write(body.toString().getBytes(StandardCharsets.UTF_8));
+            }
+            int code = con.getResponseCode();
+            String resp = read(code >= 400 ? con.getErrorStream() : con.getInputStream());
+            if (code >= 400) {
+                r.error = "Google meldet Fehler " + code + explain(resp);
+                return r;
+            }
+            JSONObject json = new JSONObject(resp);
+            if (!json.has("routes") || json.getJSONArray("routes").length() == 0) {
+                r.error = "Keine Route gefunden.";
+                return r;
+            }
+            JSONObject route = json.getJSONArray("routes").getJSONObject(0);
+            r.durationSec = seconds(route.optString("duration", "0s"));
+            r.staticSec = seconds(route.optString("staticDuration", "0s"));
+            r.meters = route.optLong("distanceMeters", 0);
+            r.via = route.optString("description", "");
+            r.arrival = System.currentTimeMillis() + r.durationSec * 1000L;
+            r.ok = r.durationSec > 0;
+            if (!r.ok) r.error = "Keine Fahrzeit erhalten.";
+        } catch (java.net.UnknownHostException | java.net.SocketTimeoutException e) {
+            r.error = "Kein Internet oder Google antwortet nicht.";
+        } catch (Exception e) {
+            r.error = e.getClass().getSimpleName() + (e.getMessage() != null ? ": " + e.getMessage() : "");
+        } finally {
+            if (con != null) con.disconnect();
+        }
+        return r;
+    }
+
+    private static JSONObject waypoint(double lat, double lon) throws JSONException {
+        JSONObject ll = new JSONObject();
+        ll.put("latitude", lat);
+        ll.put("longitude", lon);
+        JSONObject loc = new JSONObject();
+        loc.put("latLng", ll);
+        JSONObject wp = new JSONObject();
+        wp.put("location", loc);
+        return wp;
+    }
+
+    private static String apiTravelMode(String travel) {
+        switch (travel) {
+            case "transit":
+                return "TRANSIT";
+            case "bicycle":
+                return "BICYCLE";
+            case "walk":
+                return "WALK";
+            default:
+                return "DRIVE";
+        }
+    }
+
+    /** "1234s" → 1234 */
+    static long seconds(String s) {
+        try {
+            return Math.round(Double.parseDouble(s.replace("s", "").trim()));
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    private static String read(InputStream in) throws java.io.IOException {
+        if (in == null) return "";
+        try (InputStream is = in) {
+            ByteArrayOutputStream bo = new ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = is.read(buf)) > 0) bo.write(buf, 0, n);
+            return bo.toString("UTF-8");
+        }
+    }
+
+    /** Übersetzt die häufigsten Fehlermeldungen von Google in verständliche Sätze. */
+    private static String explain(String resp) {
+        String msg = "";
+        try {
+            msg = new JSONObject(resp).getJSONObject("error").optString("message", "");
+        } catch (JSONException ignored) {
+            // keine JSON-Antwort
+        }
+        String m = msg.toLowerCase(Locale.ROOT);
+        if (m.contains("api key not valid") || m.contains("api_key_invalid")) return " – der Schlüssel ist ungültig.";
+        if (m.contains("has not been used") || m.contains("is disabled") || m.contains("not been enabled")) {
+            return " – die „Routes API“ ist im Google-Cloud-Projekt noch nicht aktiviert.";
+        }
+        if (m.contains("billing")) return " – im Google-Cloud-Projekt ist noch keine Abrechnung (Kreditkarte) hinterlegt.";
+        if (m.contains("android client application") || m.contains("blocked")) {
+            return " – der Schlüssel ist für diese App gesperrt. Paketname und SHA-1 in der Schlüssel-Beschränkung prüfen.";
+        }
+        if (m.contains("quota")) return " – Tageslimit erreicht.";
+        return msg.isEmpty() ? "." : " – " + msg;
+    }
+
+    /** SHA-1-Fingerabdruck des App-Zertifikats, z. B. "7EF429…" (für beschränkte API-Schlüssel). */
+    @SuppressWarnings("deprecation")
+    static String certSha1(Context c) {
+        try {
+            PackageManager pm = c.getPackageManager();
+            Signature[] sigs;
+            if (Build.VERSION.SDK_INT >= 28) {
+                PackageInfo pi = pm.getPackageInfo(c.getPackageName(), PackageManager.GET_SIGNING_CERTIFICATES);
+                sigs = pi.signingInfo.getApkContentsSigners();
+            } else {
+                PackageInfo pi = pm.getPackageInfo(c.getPackageName(), PackageManager.GET_SIGNATURES);
+                sigs = pi.signatures;
+            }
+            if (sigs == null || sigs.length == 0) return null;
+            byte[] d = MessageDigest.getInstance("SHA-1").digest(sigs[0].toByteArray());
+            StringBuilder sb = new StringBuilder();
+            for (byte x : d) sb.append(String.format(Locale.ROOT, "%02X", x));
+            return sb.toString();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Wie certSha1, aber mit Doppelpunkten – so zeigt es die Google Cloud Console an. */
+    static String certSha1Pretty(Context c) {
+        String s = certSha1(c);
+        if (s == null) return "unbekannt";
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < s.length(); i += 2) {
+            if (i > 0) sb.append(':');
+            sb.append(s, i, i + 2);
+        }
+        return sb.toString();
+    }
+}
