@@ -118,6 +118,8 @@ public final class SessionManager {
         long start = Prefs.start(c);
         if (stampOut < start) stampOut = start;
         end(c, stampOut, false);
+        // Route nach Hause (falls eingeschaltet) – sonst die normale Meldung
+        if (HomeRoute.onAutoClockOut(c, start, stampOut)) return;
         Notifier.showInfo(c, "Feierabend erkannt",
                 "Ausgestempelt ca. " + Fmt.time(stampOut) + " · anwesend " + Fmt.duration(stampOut - start)
                         + " (netto ca. " + Fmt.duration(Work.netForGross(stampOut - start, Prefs.rules(c))) + ")");

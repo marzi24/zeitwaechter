@@ -14,6 +14,9 @@
         android:name="android.permission.SCHEDULE_EXACT_ALARM"
         android:maxSdkVersion="32" />
 
+    <!-- Internet: nur für „Route nach Hause“ mit Fahrzeit-Abfrage bei Google (abschaltbar) -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- Nach Neustart alles wieder einrichten -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 

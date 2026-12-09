@@ -218,6 +218,47 @@ Unter dem Ring steht ein sarkastischer Spruch, der zu deiner Lage passt (rund 16
   (z. B. morgens Büro, abends von zu Hause). Oben steht pro Monat, wie viele Tage du im Büro, im
   Homeoffice und gemischt gearbeitet hast, plus die Homeoffice-Stunden. Ort ändern: Zeile antippen.
 
+### Route nach Hause
+
+Wenn die App dich beim Verlassen der Arbeit **automatisch** ausstempelt, kann sie dir die Route nach Hause anbieten.
+Einstellen: ⚙ → „Grenzen & Erinnerungen“ → **„Route nach Hause“**. Es ist immer nur **eine** Möglichkeit aktiv:
+
+| Auswahl | Was passiert | Kosten |
+|---|---|---|
+| **Aus** | nur die normale Meldung „Feierabend erkannt“ | – |
+| **Google Maps öffnen** (Standard) | Meldung „🏠 Feierabend – Route nach Hause“, Antippen startet Google Maps | kostenlos |
+| **Fahrzeit mit Verkehr anzeigen** | wie oben, zusätzlich Fahrzeit, Stau und Ankunftszeit direkt in der Meldung | eigener Google-Schlüssel nötig, normalerweise 0 € |
+
+- **Ziel** ist dein Zuhause (⚙ → „Zuhause (Homeoffice)“), **Start** der Arbeitsort.
+- **Verkehrsmittel:** Auto, Bus & Bahn, Fahrrad oder zu Fuß.
+- **„Nur wenn ich mindestens … Stunden da war“** (Standard 4): verhindert die Meldung in der Mittagspause.
+- **„Jetzt testen“** zeigt sofort eine Probe-Meldung (bei „Fahrzeit“ mit echter Abfrage).
+- Android erlaubt nicht, dass Google Maps von selbst aufgeht – die Meldung muss angetippt werden.
+  **Bitte nicht während der Fahrt tippen**, am besten die Route schon auf dem Weg zum Auto starten.
+
+#### Google-Schlüssel für „Fahrzeit mit Verkehr“ einrichten (einmalig, ca. 20 Minuten)
+
+1. Am PC <https://console.cloud.google.com> öffnen und mit deinem Google-Konto anmelden.
+2. Oben **„Projekt auswählen“ → „Neues Projekt“**, Name z. B. „Zeitwaechter“, erstellen.
+3. Links **„Abrechnung“** (Billing): Rechnungskonto anlegen und Kreditkarte hinterlegen.
+   Google verlangt das auch, wenn du im kostenlosen Bereich bleibst (5.000 Abfragen pro Monat gratis,
+   du brauchst ca. 20–25).
+4. Oben in die Suche **„Routes API“** eingeben → öffnen → **„Aktivieren“**.
+5. Links **„APIs & Dienste“ → „Anmeldedaten“ → „Anmeldedaten erstellen“ → „API-Schlüssel“**.
+6. Den neuen Schlüssel anklicken und **beschränken**:
+   - *Anwendungseinschränkungen:* **Android-Apps** → „Element hinzufügen“:
+     Paketname `de.marcel.zeitwaechter`,
+     SHA-1 `7E:F4:29:D7:85:57:E1:46:90:14:40:5D:09:AF:9C:6E:64:43:74:AE`
+     (steht auch in der App unter „Route nach Hause“).
+   - *API-Einschränkungen:* **„Schlüssel einschränken“** → nur **Routes API** anhaken. Speichern.
+7. Empfohlen: **„APIs & Dienste“ → „Routes API“ → „Kontingente“**: Anfragen pro Tag auf z. B. 50 begrenzen,
+   und unter **„Abrechnung“ → „Budgets & Benachrichtigungen“** ein Budget von 1 € mit E-Mail-Warnung anlegen.
+8. Schlüssel kopieren (beginnt mit `AIza…`), in der App bei „Route nach Hause“ einfügen,
+   **„Fahrzeit mit Verkehr anzeigen“** wählen und **„Jetzt testen“** tippen.
+
+Der Schlüssel wird **nur auf dem Handy** gespeichert, nicht im Repository. Für diese Abfrage hat die App ab
+Version 2.5 die Berechtigung „Internet“ – sie wird für nichts anderes genutzt.
+
 ### Reiter „Arbeitszeit“: Tabelle und Überstunden
 
 **Einmalig einrichten** (⚙ → „Arbeitszeit & Überstunden“, „Zuschläge“, „Feiertage“):

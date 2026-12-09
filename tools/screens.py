@@ -216,6 +216,24 @@ if tap_text("Eintrag"):
     adb("shell", "input", "keyevent", "4")
     time.sleep(1)
 
+# 5c) Route nach Hause: Einstellungen + Probe-Meldung
+write_prefs(prefs(hist, False, ot_start=ot_start))
+launch(2)
+adb("shell", "input", "keyevent", "4")
+time.sleep(1)
+launch(2)
+swipe_up(1)
+if tap_text("Route nach Hause"):
+    shot("13_route_einstellungen")
+    swipe_up(1)
+    if tap_text("Jetzt testen"):
+        time.sleep(2)
+        adb("shell", "cmd", "statusbar", "expand-notifications", check=False)
+        time.sleep(2)
+        shot("14_route_meldung")
+        adb("shell", "cmd", "statusbar", "collapse", check=False)
+        time.sleep(1)
+
 # 6) Nicht eingestempelt (hell)
 adb("shell", "cmd", "uimode", "night", "no")
 time.sleep(2)

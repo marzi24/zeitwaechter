@@ -36,7 +36,18 @@ public class GeofenceReceiver extends BroadcastReceiver {
         if (transition == Geofence.GEOFENCE_TRANSITION_ENTER) {
             SessionManager.onArrive(context, when);
         } else if (transition == Geofence.GEOFENCE_TRANSITION_EXIT) {
-            SessionManager.onLeave(context, when);
+            // Beim Gehen fragt die App evtl. im Internet die Fahrzeit nach Hause ab.
+            // Das darf nicht im Haupt-Thread passieren, deshalb ein eigener Thread;
+            // goAsync() sagt Android, dass wir noch kurz beschäftigt sind.
+            final PendingResult pending = goAsync();
+            final long leaveTime = when;
+            new Thread(() -> {
+                try {
+                    SessionManager.onLeave(context.getApplicationContext(), leaveTime);
+                } finally {
+                    pending.finish();
+                }
+            }, "Feierabend").start();
         }
     }
 }
