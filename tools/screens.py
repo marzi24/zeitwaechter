@@ -111,15 +111,36 @@ def launch(tab):
 
 
 def shot(name):
+    dismiss_anr()
     data = subprocess.run(["adb", "exec-out", "screencap", "-p"], check=True, capture_output=True).stdout
     with open(f"{OUT}/{name}.png", "wb") as f:
         f.write(data)
     print("📸", name, len(data), flush=True)
 
 
+def dump():
+    adb("shell", "uiautomator", "dump", "/sdcard/ui.xml", check=False)
+    return adb("shell", "cat", "/sdcard/ui.xml", check=False)
+
+
+def dismiss_anr():
+    """Schließt „… isn't responding“-Dialoge des Emulators (z. B. vom Launcher) mit „Wait“."""
+    for _ in range(3):
+        xml = dump()
+        if "responding" not in xml:
+            return xml
+        m = re.search(r'text="Wait"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)
+        if not m:
+            adb("shell", "input", "keyevent", "4")
+        else:
+            x1, y1, x2, y2 = map(int, m.groups())
+            adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+        time.sleep(2)
+    return dump()
+
+
 def tap_text(text):
-    adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
-    xml = adb("shell", "cat", "/sdcard/ui.xml")
+    xml = dismiss_anr()
     m = re.search(r'text="' + re.escape(text) + r'"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)
     if not m:
         print("nicht gefunden:", text)
