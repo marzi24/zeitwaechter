@@ -565,6 +565,21 @@ sec_route = section([
         lfield('Google-API-Schlüssel (Routes API)', 'etRouteKey', 'textNoSuggestions|textVisiblePassword',
                'beginnt meist mit AIza…'),
         hint('', id='tvRouteKeyHelp'),
+        space('10dp'),
+        el('Switch', ['android:id="@+id/swRouteLive"', 'android:layout_width="match_parent"',
+                      'android:layout_height="wrap_content"', 'android:text="Fahrzeit regelmäßig anzeigen, solange ich eingestempelt bin"',
+                      'android:textColor="@color/text"', 'android:textSize="15sp"', 'android:layout_marginTop="8dp"']),
+        ll([
+            lfield('Ab Uhrzeit', 'etRouteLiveFrom', 'time', '16:00'),
+            label('Alle'),
+            el('Spinner', ['android:id="@+id/spRouteEvery"', 'android:layout_width="match_parent"',
+                           'android:layout_height="wrap_content"', 'android:background="@drawable/bg_field"',
+                           'android:padding="6dp"']),
+            hint('Die Meldung oben aktualisiert sich still (ohne Ton) und verschwindet beim Ausstempeln. '
+                 'Im Homeoffice gibt es keine Abfragen.'),
+        ], id='routeLiveBox', extra=['android:visibility="gone"']),
+        lfield('Monatslimit für Abfragen (Google schenkt 5.000 pro Monat)', 'etRouteLimit', 'number', '4500'),
+        hint('', id='tvRouteUsage'),
     ], id='routeApiBox', extra=['android:visibility="gone"']),
     ll([
         btn('btnRouteTest', 'Jetzt testen', w='0dp', extra=['android:layout_weight="1"']),

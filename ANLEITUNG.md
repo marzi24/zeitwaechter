@@ -236,6 +236,27 @@ Einstellen: ⚙ → „Grenzen & Erinnerungen“ → **„Route nach Hause“**.
 - Android erlaubt nicht, dass Google Maps von selbst aufgeht – die Meldung muss angetippt werden.
   **Bitte nicht während der Fahrt tippen**, am besten die Route schon auf dem Weg zum Auto starten.
 
+#### Fahrzeit regelmäßig anzeigen (nur bei „Fahrzeit mit Verkehr“)
+
+- Schalter **„Fahrzeit regelmäßig anzeigen, solange ich eingestempelt bin“**.
+- **Ab Uhrzeit** (z. B. 16:00) und **alle 10, 15, 20 oder 30 Minuten** fragt die App die aktuelle Fahrzeit ab.
+- Oben erscheint dann still (ohne Ton) z. B. **„🏠 🚗 Heimweg jetzt: 24 Min.“** mit Ankunftszeit und Stau-Info.
+  Antippen startet Google Maps. Beim Ausstempeln verschwindet die Meldung.
+- Im Homeoffice wird nicht abgefragt.
+
+#### Monatsbremse – damit nie Kosten entstehen
+
+- Google schenkt **5.000 Abfragen pro Monat**. Die App zählt jede Abfrage mit (auch Tests und Fehlversuche).
+- Ist das **Monatslimit** erreicht (Standard **4.500**, einstellbar bis 5.000), fragt die App bis zum Monatsende
+  **nicht mehr** bei Google. Die Feierabend-Meldung kommt trotzdem – dann wie bei „Google Maps öffnen“:
+  antippen und die Route kommt in Google Maps.
+- Am 1. des nächsten Monats geht es automatisch wieder los.
+- Die Einstellungsseite zeigt „Diesen Monat: 37 von 4.500 Abfragen“ und schätzt, wie viele deine Einstellungen
+  höchstens brauchen (z. B. ab 16:00 alle 15 Min. bis 20:45 ≈ 460 pro Monat).
+- Der Puffer zu 5.000 deckt ab, dass Google nach US-Zeit zählt und den Monat dadurch ein paar Stunden später wechselt.
+- Die Zählung läuft auf dem Handy. Benutzt du denselben Schlüssel noch woanders, zählt die App das nicht mit –
+  dafür ist der Budget-Alarm aus Schritt 7 unten die zweite Sicherung.
+
 #### Google-Schlüssel für „Fahrzeit mit Verkehr“ einrichten (einmalig, ca. 20 Minuten)
 
 1. Am PC <https://console.cloud.google.com> öffnen und mit deinem Google-Konto anmelden.
