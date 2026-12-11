@@ -87,6 +87,10 @@ GitHub hat Rechner, die die App für dich bauen. Das ist kostenlos.
 6. Unten rechts erscheint „APK(s) generated“ → auf **„locate“** klicken.
    Die Datei heißt `app-debug.apk` (Ordner `app/build/outputs/apk/debug/`).
 
+> **Achtung:** Eine so am PC gebaute APK ist nur mit einem Test-Schlüssel unterschrieben. Sie lässt
+> sich **nicht** über die installierte App drüber installieren. Für Updates immer die APK von GitHub
+> nehmen (Weg A), siehe Abschnitt 10.
+
 **Noch einfacher:** Handy per USB anschließen, auf dem Handy die Entwickleroptionen und
 „USB-Debugging“ aktivieren, dann in Android Studio auf den grünen ▶-Knopf. Die App wird direkt installiert.
 
@@ -426,6 +430,7 @@ Zeitwaechter/
 │  │  ├─ Prefs.java             Speichert Einstellungen und Verlauf auf dem Handy
 │  │  └─ Fmt.java               Zeit-Formatierung, Netto-Berechnung
 │  └─ res/                      Layout, Farben, Icons
+├─ app/signing/*.keystore.enc       Signaturschlüssel, nur verschlüsselt (siehe Abschnitt 10)
 ├─ .github/workflows/apk-bauen.yml   Bauauftrag für GitHub
 └─ build.gradle, settings.gradle, gradlew …   Bau-Konfiguration
 ```
@@ -433,3 +438,41 @@ Zeitwaechter/
 Willst du später etwas ändern (z. B. andere Texte), reicht es, die `.java`-Datei anzupassen und neu
 hochzuladen. GitHub baut dann automatisch eine neue APK. Beim Installieren über die alte App bleiben
 Einstellungen und Verlauf erhalten.
+
+---
+
+## 10. Signaturschlüssel (seit Version 2.7)
+
+Jede APK wird mit einem Schlüssel unterschrieben. Das Handy installiert ein Update nur, wenn es mit
+dem passenden Schlüssel unterschrieben ist. So kann niemand eine fremde APK über deine App drüber
+installieren.
+
+**Was sich geändert hat:** Bis Version 2.6 lag der Schlüssel samt Passwort offen im Repository.
+Seit das Repository öffentlich ist, hätte ihn jeder kopieren können. Deshalb:
+
+- Es gibt einen **neuen Schlüssel**. Beide Schlüssel liegen nur noch **verschlüsselt** im Ordner
+  `app/signing/` (`alt.keystore.enc`, `neu.keystore.enc`).
+- Entschlüsselt werden sie nur während des Baus auf GitHub, mit dem GitHub-Secret **`SIGNIER_PASSWORT`**.
+- Der alte Schlüssel bestätigt in jeder APK, dass der neue ihn ablöst (Schlüsselwechsel mit Übergabe).
+  Deshalb lässt sich Version 2.7 ganz normal drüber installieren, **Einstellungen und Verlauf bleiben**.
+- Nach dem Update auf 2.7 nimmt dein Handy keine APK mehr an, die nur mit dem alten Schlüssel
+  unterschrieben ist. Der alte, öffentlich gewordene Schlüssel ist damit wertlos.
+
+**Das GitHub-Secret anlegen (einmalig):**
+
+1. Im Repository oben auf **„Settings“** → links **„Secrets and variables“ → „Actions“**.
+2. **„New repository secret“** klicken.
+3. *Name:* `SIGNIER_PASSWORT` – *Secret:* ein langes Passwort (mindestens 6 Zeichen, besser 20+).
+4. **„Add secret“** klicken.
+
+**Ganz wichtig:** Das Passwort zusätzlich sicher aufschreiben (z. B. im Passwort-Manager).
+Geht es verloren, lassen sich die Schlüssel nicht mehr entschlüsseln und Updates nicht mehr drüber
+installieren (dann bliebe nur Deinstallieren, und die Daten wären weg).
+
+**Beim allerersten Bau mit Secret** erzeugt GitHub den neuen Schlüssel, legt beide verschlüsselt ab und
+löscht die offene Datei `app/zeitwaechter.keystore`. Das sieht man als zusätzlichen Commit
+„Schlüssel verschlüsselt abgelegt …“ von *github-actions*. Danach werden nur noch die vorhandenen
+Schlüssel benutzt.
+
+Baust du auf einem anderen Zweig als `main` oder ohne Secret, entsteht nur ein Testbau mit
+Test-Schlüssel. Der eignet sich zum Prüfen des Codes, aber nicht zum Drüberinstallieren.

@@ -7,8 +7,15 @@ on:
   workflow_dispatch:
 
 # Erlaubt dem Bauauftrag, das Release "Neueste Version" anzulegen
+# und beim allerersten Lauf die verschlüsselten Schlüssel abzulegen
 permissions:
   contents: write
+
+# Nie zwei Bauaufträge für denselben Zweig gleichzeitig (sonst könnten beim
+# allerersten Lauf zwei verschiedene neue Schlüssel entstehen)
+concurrency:
+  group: apk-bauen-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -26,10 +33,112 @@ jobs:
       - name: Gradle einrichten
         uses: gradle/actions/setup-gradle@v4
 
+      # Signaturschlüssel: liegen nur verschlüsselt im Repository (Ordner app/signing/):
+      #   alt.keystore.enc = der ursprüngliche Schlüssel (lag bis Version 2.6 offen im Repository)
+      #   neu.keystore.enc = der neue Schlüssel, der ab Version 2.7 gilt
+      # Entschlüsselt werden sie nur hier im Bau mit dem GitHub-Secret SIGNIER_PASSWORT.
+      # Beim allerersten Lauf auf "main" wird der neue Schlüssel erzeugt, beide werden
+      # verschlüsselt abgelegt und die offene Schlüsseldatei wird aus dem Repository gelöscht.
+      - name: Signaturschlüssel vorbereiten
+        id: schluessel
+        env:
+          SIGNIER_PASSWORT: ${{ secrets.SIGNIER_PASSWORT }}
+        run: |
+          if [ -z "$SIGNIER_PASSWORT" ]; then
+            if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+              echo "::error::Das GitHub-Secret SIGNIER_PASSWORT fehlt (Settings → Secrets and variables → Actions)."
+              exit 1
+            fi
+            echo "::warning::Kein SIGNIER_PASSWORT – Testbau nur mit Test-Schlüssel (lässt sich nicht über die App drüber installieren)."
+            echo "signiert=nein" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [ ! -f app/signing/neu.keystore.enc ]; then
+            if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+              echo "::warning::Die Schlüssel werden nur auf main eingerichtet – Testbau nur mit Test-Schlüssel."
+              echo "signiert=nein" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if [ ! -f app/zeitwaechter.keystore ]; then
+              echo "::error::Der alte Schlüssel app/zeitwaechter.keystore fehlt – ohne ihn lassen sich Updates nicht mehr drüber installieren."
+              exit 1
+            fi
+            echo "Erster Lauf: neuen Schlüssel erzeugen, beide verschlüsselt ablegen"
+            # Alter Schlüssel bekommt statt des bekannten Passworts "zeitwaechter" das Secret
+            cp app/zeitwaechter.keystore "$RUNNER_TEMP/alt-neu-verpackt.keystore"
+            keytool -storepasswd -keystore "$RUNNER_TEMP/alt-neu-verpackt.keystore" \
+              -storepass zeitwaechter -new "$SIGNIER_PASSWORT"
+            keytool -genkeypair -keystore "$RUNNER_TEMP/neu-erzeugt.keystore" -storetype PKCS12 \
+              -storepass "$SIGNIER_PASSWORT" -keypass "$SIGNIER_PASSWORT" \
+              -alias zeitwaechter2 -keyalg RSA -keysize 4096 -validity 20000 \
+              -dname "CN=Zeitwaechter, O=Marcel, C=DE"
+            mkdir -p app/signing
+            openssl enc -aes-256-cbc -pbkdf2 -iter 300000 -salt \
+              -in "$RUNNER_TEMP/alt-neu-verpackt.keystore" -out app/signing/alt.keystore.enc -pass env:SIGNIER_PASSWORT
+            openssl enc -aes-256-cbc -pbkdf2 -iter 300000 -salt \
+              -in "$RUNNER_TEMP/neu-erzeugt.keystore" -out app/signing/neu.keystore.enc -pass env:SIGNIER_PASSWORT
+            rm -f "$RUNNER_TEMP/alt-neu-verpackt.keystore" "$RUNNER_TEMP/neu-erzeugt.keystore"
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git rm -q app/zeitwaechter.keystore
+            git add app/signing/alt.keystore.enc app/signing/neu.keystore.enc
+            git commit -m "Schlüssel verschlüsselt abgelegt, offene Schlüsseldatei entfernt"
+            git push
+          fi
+
+          # Beide Schlüssel nur für diesen Bau entschlüsseln (liegen außerhalb des Repositorys)
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 300000 \
+            -in app/signing/alt.keystore.enc -out "$RUNNER_TEMP/alt.keystore" -pass env:SIGNIER_PASSWORT
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 300000 \
+            -in app/signing/neu.keystore.enc -out "$RUNNER_TEMP/neu.keystore" -pass env:SIGNIER_PASSWORT
+          echo "signiert=ja" >> "$GITHUB_OUTPUT"
+
       - name: APK bauen
         run: |
           chmod +x ./gradlew
           ./gradlew assembleDebug
+
+      # Schlüsselwechsel mit Übergabe: Der alte Schlüssel bestätigt in einer "Ahnenreihe"
+      # (Lineage), dass der neue Schlüssel ihn ablöst. Android 9+ übernimmt beim Update
+      # den neuen Schlüssel, die App bleibt mit allen Daten erhalten. Danach nimmt das
+      # Handy keine APK mehr an, die nur mit dem alten Schlüssel unterschrieben ist.
+      - name: APK unterschreiben
+        if: steps.schluessel.outputs.signiert == 'ja'
+        env:
+          SIGNIER_PASSWORT: ${{ secrets.SIGNIER_PASSWORT }}
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          echo "Verwende build-tools: $BT"
+          APKSIGNER="$BT/apksigner"
+          ALT="--ks $RUNNER_TEMP/alt.keystore --ks-key-alias zeitwaechter --ks-pass env:SIGNIER_PASSWORT --key-pass env:SIGNIER_PASSWORT"
+          NEU="--ks $RUNNER_TEMP/neu.keystore --ks-key-alias zeitwaechter2 --ks-pass env:SIGNIER_PASSWORT --key-pass env:SIGNIER_PASSWORT"
+          APK=app/build/outputs/apk/debug/app-debug.apk
+
+          "$APKSIGNER" rotate --out "$RUNNER_TEMP/lineage.bin" \
+            --old-signer $ALT --set-rollback false \
+            --new-signer $NEU
+
+          "$APKSIGNER" sign $ALT --next-signer $NEU \
+            --lineage "$RUNNER_TEMP/lineage.bin" \
+            --rotation-min-sdk-version 28 \
+            --out "$RUNNER_TEMP/signiert.apk" "$APK"
+
+          # Prüfen: Unterschrift gültig und neuer Schlüssel in der Ahnenreihe
+          "$APKSIGNER" verify -v "$RUNNER_TEMP/signiert.apk"
+          "$APKSIGNER" lineage --in "$RUNNER_TEMP/signiert.apk" --print-certs | tee "$RUNNER_TEMP/lineage.txt"
+          for A in zeitwaechter:alt zeitwaechter2:neu; do
+            ALIAS=${A%%:*}; DATEI=${A##*:}
+            FP=$(keytool -list -v -keystore "$RUNNER_TEMP/$DATEI.keystore" -storepass:env SIGNIER_PASSWORT -alias "$ALIAS" \
+                 | grep -m1 'SHA256:' | sed 's/.*SHA256: *//' | tr -d ': ' | tr 'A-F' 'a-f')
+            if [ -z "$FP" ] || ! grep -qi "$FP" "$RUNNER_TEMP/lineage.txt"; then
+              echo "::error::Schlüssel '$ALIAS' fehlt in der Ahnenreihe der APK – Abbruch."
+              exit 1
+            fi
+          done
+
+          mv "$RUNNER_TEMP/signiert.apk" "$APK"
+          rm -f "$RUNNER_TEMP/alt.keystore" "$RUNNER_TEMP/neu.keystore" "$RUNNER_TEMP/lineage.bin"
 
       - name: APK zum Download bereitstellen
         uses: actions/upload-artifact@v4
@@ -40,7 +149,7 @@ jobs:
       # Legt die APK als Release "Neueste Version" ab – direkt vom Handy herunterladbar:
       # https://github.com/<dein-name>/zeitwaechter/releases/latest
       - name: Als Release "Neueste Version" veröffentlichen
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && steps.schluessel.outputs.signiert == 'ja'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

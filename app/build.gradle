@@ -10,28 +10,19 @@ android {
         applicationId = 'de.marcel.zeitwaechter'
         minSdk = 26
         targetSdk = 35
-        versionCode = 18
-        versionName = '2.6'
+        versionCode = 19
+        versionName = '2.7'
     }
 
-    // Fester Schlüssel: Jeder Bau wird gleich unterschrieben, damit Updates
-    // über die installierte Version drüber installiert werden können.
-    signingConfigs {
-        fest {
-            storeFile = file('zeitwaechter.keystore')
-            storePassword = 'zeitwaechter'
-            keyAlias = 'zeitwaechter'
-            keyPassword = 'zeitwaechter'
-        }
-    }
+    // Signatur: Der Schlüssel liegt NICHT mehr offen im Repository.
+    // Gradle baut hier nur mit dem normalen Test-Schlüssel. Die echte Unterschrift macht
+    // danach GitHub (.github/workflows/apk-bauen.yml) mit den verschlüsselt abgelegten
+    // Schlüsseln und dem Secret SIGNIER_PASSWORT. Nur so unterschriebene APKs lassen sich
+    // über die installierte App drüber installieren (Einstellungen und Verlauf bleiben erhalten).
 
     buildTypes {
-        debug {
-            signingConfig = signingConfigs.fest
-        }
         release {
             minifyEnabled = false
-            signingConfig = signingConfigs.fest
         }
     }
 
