@@ -170,6 +170,16 @@ final class Ruhezeit {
         return best;
     }
 
+    /** "08:30 Uhr", "morgen 08:30 Uhr" oder "Mi. 04.11. 08:30 Uhr". */
+    static String when(long ms) {
+        LocalDate d = Work.day(ms);
+        LocalDate today = LocalDate.now();
+        String time = Fmt.time(ms) + " Uhr";
+        if (d.equals(today)) return time;
+        if (d.equals(today.plusDays(1))) return "morgen " + time;
+        return Fmt.day(ms) + " " + time;
+    }
+
     /** Text für Benachrichtigung und Kasten, z. B. "Bis 06:00 fehlen 1:15 h Ruhe". */
     static String missingText(Info i) {
         return "Bis " + Fmt.time(i.nextStart) + " Uhr fehlen " + Fmt.duration(i.missing()) + " Ruhe";
