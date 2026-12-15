@@ -2773,83 +2773,167 @@
                         android:layout_height="wrap_content"
                         android:orientation="horizontal">
 
-                        <CheckBox
-                            android:id="@+id/cbRestMo"
+                        <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Mo"
-                            android:textColor="@color/text"
-                            android:textSize="13sp"
-                            android:buttonTint="@color/primary"
-                            android:minWidth="0dp"
-                            android:paddingStart="0dp" />
-                        <CheckBox
-                            android:id="@+id/cbRestDi"
+                            android:orientation="vertical"
+                            android:gravity="center_horizontal">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Mo"
+                                android:textColor="@color/text"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+                            <CheckBox
+                                android:id="@+id/cbRestMo"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:buttonTint="@color/primary"
+                                android:contentDescription="Mo"
+                                android:minWidth="0dp"
+                                android:minHeight="0dp" />
+                        </LinearLayout>
+                        <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Di"
-                            android:textColor="@color/text"
-                            android:textSize="13sp"
-                            android:buttonTint="@color/primary"
-                            android:minWidth="0dp"
-                            android:paddingStart="0dp" />
-                        <CheckBox
-                            android:id="@+id/cbRestMi"
+                            android:orientation="vertical"
+                            android:gravity="center_horizontal">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Di"
+                                android:textColor="@color/text"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+                            <CheckBox
+                                android:id="@+id/cbRestDi"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:buttonTint="@color/primary"
+                                android:contentDescription="Di"
+                                android:minWidth="0dp"
+                                android:minHeight="0dp" />
+                        </LinearLayout>
+                        <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Mi"
-                            android:textColor="@color/text"
-                            android:textSize="13sp"
-                            android:buttonTint="@color/primary"
-                            android:minWidth="0dp"
-                            android:paddingStart="0dp" />
-                        <CheckBox
-                            android:id="@+id/cbRestDo"
+                            android:orientation="vertical"
+                            android:gravity="center_horizontal">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Mi"
+                                android:textColor="@color/text"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+                            <CheckBox
+                                android:id="@+id/cbRestMi"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:buttonTint="@color/primary"
+                                android:contentDescription="Mi"
+                                android:minWidth="0dp"
+                                android:minHeight="0dp" />
+                        </LinearLayout>
+                        <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Do"
-                            android:textColor="@color/text"
-                            android:textSize="13sp"
-                            android:buttonTint="@color/primary"
-                            android:minWidth="0dp"
-                            android:paddingStart="0dp" />
-                        <CheckBox
-                            android:id="@+id/cbRestFr"
+                            android:orientation="vertical"
+                            android:gravity="center_horizontal">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Do"
+                                android:textColor="@color/text"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+                            <CheckBox
+                                android:id="@+id/cbRestDo"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:buttonTint="@color/primary"
+                                android:contentDescription="Do"
+                                android:minWidth="0dp"
+                                android:minHeight="0dp" />
+                        </LinearLayout>
+                        <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Fr"
-                            android:textColor="@color/text"
-                            android:textSize="13sp"
-                            android:buttonTint="@color/primary"
-                            android:minWidth="0dp"
-                            android:paddingStart="0dp" />
-                        <CheckBox
-                            android:id="@+id/cbRestSa"
+                            android:orientation="vertical"
+                            android:gravity="center_horizontal">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Fr"
+                                android:textColor="@color/text"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+                            <CheckBox
+                                android:id="@+id/cbRestFr"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:buttonTint="@color/primary"
+                                android:contentDescription="Fr"
+                                android:minWidth="0dp"
+                                android:minHeight="0dp" />
+                        </LinearLayout>
+                        <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Sa"
-                            android:textColor="@color/text"
-                            android:textSize="13sp"
-                            android:buttonTint="@color/primary"
-                            android:minWidth="0dp"
-                            android:paddingStart="0dp" />
-                        <CheckBox
-                            android:id="@+id/cbRestSo"
+                            android:orientation="vertical"
+                            android:gravity="center_horizontal">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Sa"
+                                android:textColor="@color/text"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+                            <CheckBox
+                                android:id="@+id/cbRestSa"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:buttonTint="@color/primary"
+                                android:contentDescription="Sa"
+                                android:minWidth="0dp"
+                                android:minHeight="0dp" />
+                        </LinearLayout>
+                        <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="So"
-                            android:textColor="@color/text"
-                            android:textSize="13sp"
-                            android:buttonTint="@color/primary"
-                            android:minWidth="0dp"
-                            android:paddingStart="0dp" />
+                            android:orientation="vertical"
+                            android:gravity="center_horizontal">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="So"
+                                android:textColor="@color/text"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+                            <CheckBox
+                                android:id="@+id/cbRestSo"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:buttonTint="@color/primary"
+                                android:contentDescription="So"
+                                android:minWidth="0dp"
+                                android:minHeight="0dp" />
+                        </LinearLayout>
                     </LinearLayout>
 
                     <TextView
