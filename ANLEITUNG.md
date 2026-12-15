@@ -16,6 +16,7 @@ deine private Erinnerungshilfe. Alle Daten bleiben auf dem Handy.
 | 30, 15 und 5 Min. vor der Grenze | **Warnung** mit Vibration (laut, auch im Energiesparmodus) |
 | Grenze erreicht | Letzte Warnung „jetzt ausstempeln!“ |
 | Du verlässt den Arbeitsort | Sitzung endet automatisch (Gehen-Zeit = Verlassen − eingestellte Minuten, Standard 2) und landet im Verlauf |
+| Abends zu spät ausgestempelt | **Ruhezeit-Warnung**, wenn die 11 Stunden Ruhe nicht bis zum Arbeitsbeginn am nächsten Morgen reichen (siehe „Ruhezeit (11 h)“) |
 
 **So wird die späteste Ausstempelzeit berechnet:**
 
@@ -284,6 +285,40 @@ Einstellen: ⚙ → „Grenzen & Erinnerungen“ → **„Route nach Hause“**.
 Der Schlüssel wird **nur auf dem Handy** gespeichert, nicht im Repository. Für diese Abfrage hat die App ab
 Version 2.5 die Berechtigung „Internet“ – sie wird für nichts anderes genutzt.
 
+### Ruhezeit (11 h) – seit Version 2.8
+
+Laut Gesetz brauchst du zwischen dem Ausstempeln und dem nächsten Arbeitsbeginn **11 Stunden Ruhe**.
+Fängst du morgens um 06:00 an, musst du am Vorabend also spätestens um **19:00** ausstempeln.
+
+**So funktioniert die Warnung:**
+
+1. Beim **Ausstempeln** (automatisch beim Verlassen des Arbeitsorts oder von Hand) rechnet die App:
+   Ausstempelzeit + 11 h = Ende der Ruhezeit.
+2. Liegt das Ende **nach** deinem Arbeitsbeginn am nächsten Morgen, bekommst du sofort eine
+   Benachrichtigung, z. B. *„⚠️ Ruhezeit: frühestens 07:15 wieder anfangen – bis 06:00 fehlen 1:15 h Ruhe“*.
+3. Oben auf **„Heute“** erscheint ein **roter Kasten** mit denselben Angaben und der restlichen Ruhezeit.
+   Er verschwindet von selbst, sobald die 11 Stunden vorbei sind – oder sofort, wenn du vorher wieder einstempelst.
+
+**Beispiel:** Arbeitsbeginn 06:00, ausgestempelt um 20:15 → Ruhezeit bis 07:15 → es fehlen 1:15 h.
+
+**Einstellungen** (Zahnrad → „Ruhezeit (11 h)“):
+
+| Einstellung | Standard | Erklärung |
+|---|---|---|
+| Schalter | an | Warnung ein- oder ausschalten |
+| Arbeitsbeginn am nächsten Morgen | 06:00 | Ab dieser Uhrzeit muss die Ruhezeit vorbei sein |
+| An diesen Tagen fange ich morgens an | Mo–Sa | Gewarnt wird nur am **Vorabend** eines angehakten Tags. Mit Mo–Sa heißt das: Sonntag- bis Freitagabend wird geprüft, Samstagabend nicht. |
+
+**Gut zu wissen:**
+
+- Arbeitest du zweimal am Tag, zählt immer das **letzte** Ausstempeln. Nach der ersten Schicht am Nachmittag
+  reicht die Ruhezeit meist locker, dann kommt keine Warnung.
+- Ist am nächsten Tag ein **Feiertag** oder ein **ganzer Tag Urlaub, Flextime oder FZA** eingetragen, gibt es keine Warnung.
+- Geprüft wird das Ausstempeln **ab 12:00 mittags bis vor dem Arbeitsbeginn** (also auch nach Mitternacht).
+  Wer vormittags ausstempelt, z. B. nach einer Nachtschicht, bekommt keine Warnung.
+- Korrigierst du die Gehen-Zeit nachträglich im Reiter „Arbeitszeit“, rechnet der rote Kasten mit der korrigierten Zeit.
+- Die Warnung ist nur eine Erinnerung – maßgeblich bleibt die Stempeluhr bei der Arbeit.
+
 ### Reiter „Arbeitszeit“: Tabelle und Überstunden
 
 **Einmalig einrichten** (⚙ → „Arbeitszeit & Überstunden“, „Zuschläge“, „Feiertage“):
@@ -403,6 +438,7 @@ Mach den ersten Arbeitstag zur Probe:
 | „Fehler: Code 1000“ bei Ortserkennung | Der Handy-Standort ist aus oder „Immer zulassen“ fehlt. Einschalten und App einmal öffnen. |
 | Meldung kommt erst im Gebäude | Radius vergrößern oder Arbeitsort-Punkt näher an die Einfahrt legen. |
 | Sitzung endet mitten am Tag | GPS springt im Gebäude. Radius vergrößern. Kommt das Handy innerhalb von 45 Min. „zurück“, wird die Sitzung ohnehin fortgesetzt. |
+| Ruhezeit-Warnung kommt nicht | Zahnrad → „Ruhezeit (11 h)“: Schalter an? Ist der nächste Tag angehakt? Benachrichtigungen für „Ruhezeit (11 Stunden)“ in den Android-Einstellungen nicht stummgeschaltet? |
 | Warnung kommt nicht | Knopf 3 erledigt? Benachrichtigungen für „Warnungen vor der Höchstarbeitszeit“ in den Android-Einstellungen nicht stummgeschaltet? |
 | Nach Neustart nichts mehr | App einmal öffnen. Normalerweise richtet sie sich nach dem Neustart selbst wieder ein. |
 
@@ -421,6 +457,8 @@ Zeitwaechter/
 │  │  ├─ Work.java              Rechnungen: Tagesgrenze, Überstunden, Zuschläge, Monatskonto
 │  │  ├─ Holidays.java          Gesetzliche Feiertage je Bundesland (inkl. Ostern-Berechnung)
 │  │  ├─ SessionManager.java    Die Logik: Start, Ende, Grenze berechnen, Warnungen planen
+│  │  ├─ Ruhezeit.java          Prüft beim Ausstempeln die 11 Stunden Ruhezeit bis zum nächsten Morgen
+│  │  ├─ RuhezeitSettings.java  Einstellungsseite „Ruhezeit (11 h)“
 │  │  ├─ GeofenceHelper.java    Richtet den Kreis um den Arbeitsort ein
 │  │  ├─ GeofenceReceiver.java  Wird beim Betreten/Verlassen aufgerufen
 │  │  ├─ AlarmReceiver.java     Wird zu den Warnzeiten aufgerufen

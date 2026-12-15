@@ -268,3 +268,40 @@ time.sleep(2)
 write_prefs(prefs(hist, False, ot_start=ot_start))
 launch(0)
 shot("9_heute_nicht_eingestempelt")
+
+
+def tap_regex(pattern):
+    """Wie tap_text, aber mit regulärem Ausdruck (Groß/Kleinschreibung egal, z. B. für Dialog-Knöpfe)."""
+    xml = dismiss_anr()
+    m = re.search(r'text="(?:' + pattern + r')"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml, re.I)
+    if not m:
+        print("nicht gefunden:", pattern)
+        return False
+    x1, y1, x2, y2 = map(int, m.groups())
+    adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+    time.sleep(2)
+    return True
+
+
+# 7) Ruhezeit (seit 2.8): Dienstag 21:30 von Hand ausstempeln -> Ruhezeit bis Mittwoch 08:30 (Beginn 06:00)
+adb("shell", "date", "-u", "110320302026.00", check=False)  # 21:30 Berlin
+n2 = now()
+print("Emulator-Zeit Ruhezeit:", n2, flush=True)
+write_prefs(prefs(hist, True, ms(n2 - timedelta(hours=9, minutes=5)), latest_out=-1, ot_start=ot_start))
+launch(0)
+if tap_text("Ausgestempelt"):
+    tap_regex(r"Jetzt \([0-9:]+\)")
+    time.sleep(2)
+    shot("15_ruhezeit_kasten")
+    adb("shell", "cmd", "statusbar", "expand-notifications", check=False)
+    time.sleep(3)
+    shot("16_ruhezeit_meldung")
+    adb("shell", "cmd", "statusbar", "collapse", check=False)
+    time.sleep(1)
+launch(2)
+adb("shell", "input", "keyevent", "4")
+time.sleep(1)
+launch(2)
+swipe_up(1)
+if tap_text("Ruhezeit (11 h)"):
+    shot("17_ruhezeit_einstellungen")
