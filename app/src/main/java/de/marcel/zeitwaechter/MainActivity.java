@@ -55,7 +55,8 @@ public class MainActivity extends Activity {
     private TextView tvDeadlineLabel, tvDeadline, tvDeadlineNote, tvStatGross, tvStatNet, tvStatDiff;
     private TextView tvStartTime, tvStartLabel, tvPlaceChip, tvAlertTitle, tvAlertText, tvWeekChip;
     private TextView btnEditStart, btnMinus, btnPlus;
-    private View setupHint, alertCard, activeBox, spruchCard;
+    private View setupHint, alertCard, activeBox, spruchCard, restCard;
+    private TextView tvRestTitle, tvRestText;
     private TextView tvSpruch, tvSpruchEmoji;
     /** Wie oft auf den Spruch getippt wurde – schaltet zum nächsten weiter. */
     private int spruchTipps = 0;
@@ -99,6 +100,9 @@ public class MainActivity extends Activity {
         btnPlus = findViewById(R.id.btnPlus);
         setupHint = findViewById(R.id.tvSetupHint);
         alertCard = findViewById(R.id.alertCard);
+        restCard = findViewById(R.id.restCard);
+        tvRestTitle = findViewById(R.id.tvRestTitle);
+        tvRestText = findViewById(R.id.tvRestText);
         activeBox = findViewById(R.id.activeBox);
         spruchCard = findViewById(R.id.spruchCard);
         tvSpruch = findViewById(R.id.tvSpruch);
@@ -335,6 +339,17 @@ public class MainActivity extends Activity {
         handler.postDelayed(this::refreshAll, 1500);
     }
 
+    /** Roter Kasten oben: Die 11 Stunden Ruhezeit reichen nicht bis zum Arbeitsbeginn morgen früh. */
+    private void refreshRest(long now) {
+        Ruhezeit.Info rest = Ruhezeit.current(this, now);
+        OvertimeTab.show(restCard, rest != null);
+        if (rest == null) return;
+        tvRestTitle.setText("Ruhezeit läuft bis " + Fmt.timeSmart(rest.restEnd) + " Uhr");
+        tvRestText.setText("Ausgestempelt " + Fmt.time(rest.out) + " Uhr + 11 h Ruhe.\n"
+                + Ruhezeit.missingText(rest) + " – frühestens " + Fmt.time(rest.restEnd)
+                + " Uhr wieder einstempeln.\nNoch " + Fmt.duration(rest.restEnd - now) + " Ruhe.");
+    }
+
     private void refreshStatus() {
         long now = System.currentTimeMillis();
         boolean active = Prefs.active(this);
@@ -346,6 +361,7 @@ public class MainActivity extends Activity {
 
         tvDate.setText(capitalize(DATE_LONG.format(LocalDate.now())));
         OvertimeTab.show(setupHint, !settings.setupComplete());
+        refreshRest(now);
 
         int ok = getColor(R.color.ok);
         int danger = getColor(R.color.danger);

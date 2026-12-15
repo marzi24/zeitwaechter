@@ -57,8 +57,9 @@ final class SettingsTab {
     private final Spinner spState;
     private final Button btnStartDate, btnSaveAll;
     private final Switch swAutoList, swSprueche;
-    private final TextView tvRowSprueche, tvRowRoute;
+    private final TextView tvRowSprueche, tvRowRoute, tvRowRuhezeit;
     private final RouteSettings route;
+    private final RuhezeitSettings ruhezeit;
     private final TextView tvDetailTitle, tvSetupTitle, tvSetupSub;
     private final TextView tvRowHome, tvHomeStatus;
     private final EditText etHomeLat, etHomeLon, etHomeRadius;
@@ -134,12 +135,14 @@ final class SettingsTab {
         tvRowFeiertage = a.findViewById(R.id.tvRowFeiertage);
         tvRowRoute = a.findViewById(R.id.tvRowRoute);
         route = new RouteSettings(a);
+        tvRowRuhezeit = a.findViewById(R.id.tvRowRuhezeit);
+        ruhezeit = new RuhezeitSettings(a);
         sections = new View[]{
                 a.findViewById(R.id.secSetup), a.findViewById(R.id.secOrt), a.findViewById(R.id.secHome),
                 a.findViewById(R.id.secErkennung),
                 a.findViewById(R.id.secGrenzen), a.findViewById(R.id.secSoll), a.findViewById(R.id.secOt),
                 a.findViewById(R.id.secZuschlag), a.findViewById(R.id.secFeiertage), a.findViewById(R.id.secUrlaub),
-                a.findViewById(R.id.secRoute)};
+                a.findViewById(R.id.secRoute), a.findViewById(R.id.secRuhezeit)};
 
         // ---- Liste: Zeilen öffnen Detailseiten ----
         a.findViewById(R.id.rowSetup).setOnClickListener(v -> openSetup());
@@ -167,6 +170,7 @@ final class SettingsTab {
         a.findViewById(R.id.rowFeiertage).setOnClickListener(v -> openDetail(R.id.secFeiertage, "Feiertage"));
         a.findViewById(R.id.rowUrlaub).setOnClickListener(v -> openDetail(R.id.secUrlaub, "Urlaub"));
         a.findViewById(R.id.rowRoute).setOnClickListener(v -> openDetail(R.id.secRoute, "Route nach Hause"));
+        a.findViewById(R.id.rowRuhezeit).setOnClickListener(v -> openDetail(R.id.secRuhezeit, "Ruhezeit (11 h)"));
         a.findViewById(R.id.rowAuto).setOnClickListener(v -> swAutoList.toggle());
         a.findViewById(R.id.rowSprueche).setOnClickListener(v -> swSprueche.toggle());
         swSprueche.setOnCheckedChangeListener((b, on) -> {
@@ -273,8 +277,9 @@ final class SettingsTab {
         tvDetailTitle.setText(title);
         // Einrichtung und Arbeitsort haben eigene Knöpfe
         OvertimeTab.show(btnSaveAll, sectionId != R.id.secSetup && sectionId != R.id.secOrt
-                && sectionId != R.id.secHome && sectionId != R.id.secRoute);
+                && sectionId != R.id.secHome && sectionId != R.id.secRoute && sectionId != R.id.secRuhezeit);
         if (sectionId == R.id.secRoute) route.fill();
+        if (sectionId == R.id.secRuhezeit) ruhezeit.fill();
         refresh();
         a.showSettingsPage(true);
     }
@@ -307,6 +312,7 @@ final class SettingsTab {
         boolean spr = Prefs.spruecheEnabled(a);
         if (swSprueche.isChecked() != spr) swSprueche.setChecked(spr);
         tvRowRoute.setText(HomeRoute.summary(a));
+        tvRowRuhezeit.setText(Ruhezeit.summary(a));
         tvRowSprueche.setText(spr ? "An · auf „Heute“, antippen für den nächsten" : "Aus");
         tvRowAuto.setText(auto ? "Kommen & Gehen per Standort" : "Aus – nur von Hand einstempeln");
         tvRowWege.setText("Morgens +" + Prefs.offsetMin(a) + " Min · abends −" + Prefs.offsetOutMin(a) + " Min");

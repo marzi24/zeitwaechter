@@ -17,10 +17,12 @@ final class Notifier {
     static final String CH_WARN = "warnungen";
     static final String CH_STATUS = "status";
     static final String CH_INFO = "kommen_gehen";
+    static final String CH_REST = "ruhezeit";
 
     static final int ID_STATUS = 1;
     static final int ID_INFO = 2;
     static final int ID_WARN = 3;
+    static final int ID_REST = 4;
 
     private static final int COLOR = 0xFF1E5AA8;
 
@@ -41,7 +43,13 @@ final class Notifier {
                 "Kommen & Gehen", NotificationManager.IMPORTANCE_DEFAULT);
         info.setDescription("Meldet, wenn der Arbeitsort erreicht oder verlassen wurde.");
 
+        NotificationChannel rest = new NotificationChannel(CH_REST,
+                "Ruhezeit (11 Stunden)", NotificationManager.IMPORTANCE_HIGH);
+        rest.setDescription("Warnt beim Ausstempeln, wenn die 11 Stunden Ruhezeit bis zum Arbeitsbeginn am nächsten Morgen nicht reichen.");
+        rest.enableVibration(true);
+
         nm.createNotificationChannel(warn);
+        nm.createNotificationChannel(rest);
         nm.createNotificationChannel(status);
         nm.createNotificationChannel(info);
     }
@@ -193,5 +201,27 @@ final class Notifier {
 
     static void cancelWarning(Context c) {
         c.getSystemService(NotificationManager.class).cancel(ID_WARN);
+    }
+
+    /** Warnung beim Ausstempeln: Die 11 Stunden Ruhezeit reichen nicht bis zum Arbeitsbeginn. */
+    static void showRest(Context c, Ruhezeit.Info i) {
+        String title = "⚠️ Ruhezeit: frühestens " + Fmt.timeSmart(i.restEnd) + " wieder anfangen";
+        String text = "Ausgestempelt " + Fmt.time(i.out) + " Uhr + 11 h Ruhezeit = " + Fmt.timeSmart(i.restEnd)
+                + " Uhr. " + Ruhezeit.missingText(i) + ".";
+        Notification.Builder b = new Notification.Builder(c, CH_REST)
+                .setSmallIcon(R.drawable.ic_stat_clock)
+                .setColor(0xFFC62828)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setStyle(new Notification.BigTextStyle().bigText(text))
+                .setAutoCancel(true)
+                .setContentIntent(openApp(c));
+        long left = i.restEnd - System.currentTimeMillis();
+        if (left > 0) b.setTimeoutAfter(left); // verschwindet von selbst, wenn die Ruhezeit vorbei ist
+        nm(c).notify(ID_REST, b.build());
+    }
+
+    static void cancelRest(Context c) {
+        c.getSystemService(NotificationManager.class).cancel(ID_REST);
     }
 }

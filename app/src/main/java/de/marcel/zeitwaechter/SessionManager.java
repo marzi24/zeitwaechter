@@ -87,6 +87,7 @@ public final class SessionManager {
                 Prefs.setLastEnd(c, 0, false);
                 scheduleAlarms(c);
                 Notifier.showStatus(c);
+                Notifier.cancelRest(c);
                 Notifier.showInfo(c, "Arbeitsort wieder erreicht",
                         "Sitzung seit " + Fmt.time(last.start) + " läuft weiter. Spätestens ausstempeln: "
                                 + Fmt.timeSmart(deadline(c, last.start)) + ".");
@@ -139,6 +140,7 @@ public final class SessionManager {
         Prefs.setLastEnd(c, 0, false);
         scheduleAlarms(c);
         Notifier.showStatus(c);
+        Notifier.cancelRest(c); // wieder eingestempelt -> Ruhezeit-Warnung erledigt
     }
 
     /** Startzeit der laufenden Sitzung korrigieren (oder Sitzung mit dieser Zeit starten). */
@@ -165,6 +167,10 @@ public final class SessionManager {
         HomeRoute.clearLive(c);
         Notifier.cancelStatus(c);
         Notifier.cancelWarning(c);
+        // Reicht die Ruhezeit bis morgen früh?
+        Ruhezeit.Info rest = Ruhezeit.check(c, stampOut);
+        if (rest != null && rest.restEnd > System.currentTimeMillis()) Notifier.showRest(c, rest);
+        else Notifier.cancelRest(c);
     }
 
     /** Sitzung verwerfen (z. B. nur am Arbeitsort vorbeigefahren). Kein Verlaufseintrag. */

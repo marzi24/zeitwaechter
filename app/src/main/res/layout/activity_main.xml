@@ -49,6 +49,50 @@
                 </LinearLayout>
 
                 <LinearLayout
+                    android:id="@+id/restCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:background="@drawable/bg_rest"
+                    android:gravity="center_vertical"
+                    android:padding="16dp"
+                    android:layout_marginBottom="12dp"
+                    android:visibility="gone">
+
+                    <ImageView
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:src="@drawable/ic_alert"
+                        android:tint="#FFFFFF"
+                        android:importantForAccessibility="no" />
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:layout_weight="1"
+                        android:layout_marginStart="14dp">
+
+                        <TextView
+                            android:id="@+id/tvRestTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Ruhezeit läuft"
+                            android:textColor="#FFFFFF"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+                        <TextView
+                            android:id="@+id/tvRestText"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textColor="#FFFFFF"
+                            android:textSize="14sp"
+                            android:lineSpacingExtra="2dp"
+                            android:layout_marginTop="3dp" />
+                    </LinearLayout>
+
+                </LinearLayout>
+
+                <LinearLayout
                     android:id="@+id/tvSetupHint"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -1411,6 +1455,70 @@
                             android:importantForAccessibility="no" />
                     </LinearLayout>
 
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginStart="68dp"
+                        android:background="@color/line" />
+                    <LinearLayout
+                        android:id="@+id/rowRuhezeit"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="14dp"
+                        android:paddingTop="12dp"
+                        android:paddingBottom="12dp"
+                        android:background="?android:attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true">
+
+                        <FrameLayout
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:background="@drawable/bg_icon_soft">
+
+                            <ImageView
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:src="@drawable/ic_shield"
+                                android:tint="@color/primary"
+                                android:importantForAccessibility="no"
+                                android:layout_gravity="center" />
+                        </FrameLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:layout_weight="1"
+                            android:layout_marginStart="14dp">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Ruhezeit (11 h)"
+                                android:textColor="@color/text"
+                                android:textSize="15.5sp"
+                                android:textStyle="bold" />
+                            <TextView
+                                android:id="@+id/tvRowRuhezeit"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="13sp"
+                                android:layout_marginTop="1dp" />
+                        </LinearLayout>
+
+                        <ImageView
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:src="@drawable/ic_chevron"
+                            android:tint="@color/text_secondary"
+                            android:importantForAccessibility="no" />
+                    </LinearLayout>
+
                 </LinearLayout>
 
                 <TextView
@@ -2631,6 +2739,136 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Die Route startet immer am Arbeitsort und führt zu deinem Zuhause. Bitte nicht während der Fahrt aufs Handy tippen – am besten die Route schon auf dem Weg zum Auto starten." />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/secRuhezeit"
+                    style="@style/Section"
+                    android:visibility="gone">
+
+                    <Switch
+                        android:id="@+id/swRest"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Warnen, wenn die 11 Stunden Ruhezeit bis morgen früh nicht reichen"
+                        android:textColor="@color/text"
+                        android:textSize="15sp" />
+                    <TextView
+                        style="@style/Label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Arbeitsbeginn am nächsten Morgen (Uhrzeit)" />
+                    <EditText
+                        android:id="@+id/etRestStart"
+                        style="@style/Field"
+                        android:inputType="time"
+                        android:hint="06:00" />
+                    <TextView
+                        style="@style/Label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="An diesen Tagen fange ich morgens an" />
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <CheckBox
+                            android:id="@+id/cbRestMo"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Mo"
+                            android:textColor="@color/text"
+                            android:textSize="13sp"
+                            android:buttonTint="@color/primary"
+                            android:minWidth="0dp"
+                            android:paddingStart="0dp" />
+                        <CheckBox
+                            android:id="@+id/cbRestDi"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Di"
+                            android:textColor="@color/text"
+                            android:textSize="13sp"
+                            android:buttonTint="@color/primary"
+                            android:minWidth="0dp"
+                            android:paddingStart="0dp" />
+                        <CheckBox
+                            android:id="@+id/cbRestMi"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Mi"
+                            android:textColor="@color/text"
+                            android:textSize="13sp"
+                            android:buttonTint="@color/primary"
+                            android:minWidth="0dp"
+                            android:paddingStart="0dp" />
+                        <CheckBox
+                            android:id="@+id/cbRestDo"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Do"
+                            android:textColor="@color/text"
+                            android:textSize="13sp"
+                            android:buttonTint="@color/primary"
+                            android:minWidth="0dp"
+                            android:paddingStart="0dp" />
+                        <CheckBox
+                            android:id="@+id/cbRestFr"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Fr"
+                            android:textColor="@color/text"
+                            android:textSize="13sp"
+                            android:buttonTint="@color/primary"
+                            android:minWidth="0dp"
+                            android:paddingStart="0dp" />
+                        <CheckBox
+                            android:id="@+id/cbRestSa"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Sa"
+                            android:textColor="@color/text"
+                            android:textSize="13sp"
+                            android:buttonTint="@color/primary"
+                            android:minWidth="0dp"
+                            android:paddingStart="0dp" />
+                        <CheckBox
+                            android:id="@+id/cbRestSo"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="So"
+                            android:textColor="@color/text"
+                            android:textSize="13sp"
+                            android:buttonTint="@color/primary"
+                            android:minWidth="0dp"
+                            android:paddingStart="0dp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvRestExample"
+                        style="@style/Hint"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="" />
+                    <TextView
+                        style="@style/Hint"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Geprüft wird beim Ausstempeln (automatisch oder von Hand). Wenn du am Vorabend eines angehakten Tags zu spät ausstempelst, kommt eine Benachrichtigung und oben auf „Heute“ erscheint ein roter Kasten – bis die Ruhezeit vorbei ist oder du vorher wieder einstempelst. Ist am nächsten Tag ein Feiertag oder ein ganzer Tag Urlaub, Flextime oder FZA eingetragen, gibt es keine Warnung." />
+                    <Button
+                        android:id="@+id/btnRestSave"
+                        style="@style/BtnFilled"
+                        android:layout_width="match_parent"
+                        android:text="Speichern"
+                        android:layout_marginTop="14dp" />
                 </LinearLayout>
 
                 <Button
