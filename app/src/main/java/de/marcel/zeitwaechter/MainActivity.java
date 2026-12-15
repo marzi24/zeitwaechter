@@ -344,7 +344,7 @@ public class MainActivity extends Activity {
         Ruhezeit.Info rest = Ruhezeit.current(this, now);
         OvertimeTab.show(restCard, rest != null);
         if (rest == null) return;
-        tvRestTitle.setText("Ruhezeit läuft bis " + Fmt.timeSmart(rest.restEnd) + " Uhr");
+        tvRestTitle.setText("Ruhezeit läuft bis " + Ruhezeit.when(rest.restEnd));
         tvRestText.setText("Ausgestempelt " + Fmt.time(rest.out) + " Uhr + 11 h Ruhe.\n"
                 + Ruhezeit.missingText(rest) + " – frühestens " + Fmt.time(rest.restEnd)
                 + " Uhr wieder einstempeln.\nNoch " + Fmt.duration(rest.restEnd - now) + " Ruhe.");

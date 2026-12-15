@@ -205,9 +205,9 @@ final class Notifier {
 
     /** Warnung beim Ausstempeln: Die 11 Stunden Ruhezeit reichen nicht bis zum Arbeitsbeginn. */
     static void showRest(Context c, Ruhezeit.Info i) {
-        String title = "⚠️ Ruhezeit: frühestens " + Fmt.timeSmart(i.restEnd) + " wieder anfangen";
-        String text = "Ausgestempelt " + Fmt.time(i.out) + " Uhr + 11 h Ruhezeit = " + Fmt.timeSmart(i.restEnd)
-                + " Uhr. " + Ruhezeit.missingText(i) + ".";
+        String title = "⚠️ Ruhezeit: frühestens " + Ruhezeit.when(i.restEnd) + " wieder anfangen";
+        String text = "Ausgestempelt " + Fmt.time(i.out) + " Uhr + 11 h Ruhezeit = " + Ruhezeit.when(i.restEnd)
+                + ". " + Ruhezeit.missingText(i) + ".";
         Notification.Builder b = new Notification.Builder(c, CH_REST)
                 .setSmallIcon(R.drawable.ic_stat_clock)
                 .setColor(0xFFC62828)
