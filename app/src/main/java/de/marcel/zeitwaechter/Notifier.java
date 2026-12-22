@@ -24,7 +24,7 @@ final class Notifier {
     static final int ID_WARN = 3;
     static final int ID_REST = 4;
 
-    private static final int COLOR = 0xFF1E5AA8;
+    private static final int COLOR = 0xFF3D5AFE;
 
     static void createChannels(Context c) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
@@ -66,7 +66,7 @@ final class Notifier {
         PendingIntent pi = PendingIntent.getBroadcast(c, requestCode, i,
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         return new Notification.Action.Builder(
-                Icon.createWithResource(c, R.drawable.ic_stat_clock), title, pi).build();
+                Icon.createWithResource(c, R.drawable.ic_stat_eule), title, pi).build();
     }
 
     /** Knopf, der die App öffnet und sofort die Uhrzeitauswahl für die Startzeit zeigt. */
@@ -77,7 +77,7 @@ final class Notifier {
         PendingIntent pi = PendingIntent.getActivity(c, requestCode, i,
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         return new Notification.Action.Builder(
-                Icon.createWithResource(c, R.drawable.ic_stat_clock), "Startzeit anpassen", pi).build();
+                Icon.createWithResource(c, R.drawable.ic_stat_eule), "Startzeit anpassen", pi).build();
     }
 
     private static NotificationManager nm(Context c) {
@@ -105,7 +105,7 @@ final class Notifier {
         }
 
         Notification n = new Notification.Builder(c, CH_STATUS)
-                .setSmallIcon(R.drawable.ic_stat_clock)
+                .setSmallIcon(R.drawable.ic_stat_eule)
                 .setColor(COLOR)
                 .setContentTitle("Spätestens ausstempeln: " + Fmt.timeSmart(dl))
                 .setContentText(text)
@@ -132,8 +132,9 @@ final class Notifier {
     /** Meldung beim Ankommen. */
     static void showArrived(Context c, long stampIn, long deadline) {
         Notification n = new Notification.Builder(c, CH_INFO)
-                .setSmallIcon(R.drawable.ic_stat_clock)
+                .setSmallIcon(R.drawable.ic_stat_eule)
                 .setColor(COLOR)
+                .setLargeIcon(Eule.bitmap(c, Eule.Stimmung.ENTSPANNT, 0f))
                 .setContentTitle("Angekommen – eingestempelt ca. " + Fmt.time(stampIn))
                 .setContentText("Spätestens ausstempeln: " + Fmt.timeSmart(deadline))
                 .setStyle(new Notification.BigTextStyle().bigText(
@@ -151,7 +152,7 @@ final class Notifier {
     /** Allgemeine Info-Meldung. */
     static void showInfo(Context c, String title, String text) {
         Notification n = new Notification.Builder(c, CH_INFO)
-                .setSmallIcon(R.drawable.ic_stat_clock)
+                .setSmallIcon(R.drawable.ic_stat_eule)
                 .setColor(COLOR)
                 .setContentTitle(title)
                 .setContentText(text)
@@ -186,8 +187,10 @@ final class Notifier {
                         + Prefs.breakMin(c) + " Min. Pause).";
 
         Notification n = new Notification.Builder(c, CH_WARN)
-                .setSmallIcon(R.drawable.ic_stat_clock)
+                .setSmallIcon(R.drawable.ic_stat_eule)
                 .setColor(minutesLeft > 10 ? 0xFFE08A00 : 0xFFC62828)
+                .setLargeIcon(Eule.bitmap(c, minutesLeft > Eule.ALARM_MIN
+                        ? Eule.Stimmung.NERVOES : Eule.Stimmung.ALARM, minutesLeft > 0 ? 0.95f : 1f))
                 .setContentTitle(title)
                 .setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text))
@@ -209,7 +212,8 @@ final class Notifier {
         String text = "Ausgestempelt " + Fmt.time(i.out) + " Uhr + 11 h Ruhezeit = " + Ruhezeit.when(i.restEnd)
                 + ". " + Ruhezeit.missingText(i) + ".";
         Notification.Builder b = new Notification.Builder(c, CH_REST)
-                .setSmallIcon(R.drawable.ic_stat_clock)
+                .setSmallIcon(R.drawable.ic_stat_eule)
+                .setLargeIcon(Eule.bitmap(c, Eule.Stimmung.SCHLAEFT, 0f))
                 .setColor(0xFFC62828)
                 .setContentTitle(title)
                 .setContentText(text)

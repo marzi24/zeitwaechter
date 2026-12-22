@@ -143,7 +143,7 @@ jobs:
       - name: APK zum Download bereitstellen
         uses: actions/upload-artifact@v4
         with:
-          name: Zeitwaechter-APK
+          name: ClockOwl-APK
           path: app/build/outputs/apk/debug/app-debug.apk
 
       # Legt die APK als Release "Neueste Version" ab – direkt vom Handy herunterladbar:
@@ -154,11 +154,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION=$(grep -oP "versionName = '\K[^']+" app/build.gradle)
-          FILE="Zeitwaechter-${VERSION}.apk"
+          FILE="ClockOwl-${VERSION}.apk"
           cp app/build/outputs/apk/debug/app-debug.apk "$FILE"
           gh release delete neueste --yes --cleanup-tag || true
           gh release create neueste "$FILE" \
             --target "${GITHUB_SHA}" \
-            --title "Zeitwächter ${VERSION}" \
-            --notes "Version ${VERSION}, automatisch gebaut aus Commit ${GITHUB_SHA::7}. Auf dem Handy ${FILE} antippen und über die installierte Version drüber installieren." \
+            --title "ClockOwl ${VERSION}" \
+            --notes "Version ${VERSION}, automatisch gebaut aus Commit ${GITHUB_SHA::7}. Auf dem Handy ${FILE} antippen und über die installierte Version drüber installieren. ClockOwl hieß bis Version 2.8 Zeitwächter." \
             --latest

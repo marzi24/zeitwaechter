@@ -1,4 +1,8 @@
-# Zeitwächter – Anleitung
+# ClockOwl – Anleitung
+
+> **ClockOwl hieß bis Version 2.8 „Zeitwächter“.** Es ist dieselbe App: Das Update installierst du wie immer
+> über die alte Version drüber, Einstellungen und Verlauf bleiben erhalten. Nur das Repository und der
+> interne Paketname heißen weiterhin `zeitwaechter`.
 
 Eine kleine Android-App, die dich **rechtzeitig vor der Höchstarbeitszeit ans Ausstempeln erinnert**.
 Sie erkennt per Standort, wann du bei der Arbeit ankommst, schätzt daraus deine Einstempelzeit und
@@ -71,7 +75,7 @@ GitHub hat Rechner, die die App für dich bauen. Das ist kostenlos.
 5. **Bauen lassen:** Reiter **„Actions“** öffnen. Dort läuft „APK bauen“ (gelber Punkt = läuft, ca. 3–5 Min.).
    Läuft nichts: links „APK bauen“ anklicken → **„Run workflow“**.
 6. **APK herunterladen:** Wenn der Punkt **grün** ist, den Lauf anklicken → ganz unten bei **„Artifacts“**
-   auf **„Zeitwaechter-APK“** klicken. Du bekommst eine ZIP, darin liegt `app-debug.apk`.
+   auf **„ClockOwl-APK“** klicken. Du bekommst eine ZIP, darin liegt `app-debug.apk`.
 
 > Roter Punkt = Fehler. Den Lauf anklicken, den roten Schritt aufklappen und mir den Fehlertext schicken.
 
@@ -161,9 +165,9 @@ Mit **✕** oben rechts oder der Zurück-Taste schließt du das Menü wieder.
 
 Manche Hersteller beenden Apps im Hintergrund trotzdem. Dann kommen Warnungen zu spät oder gar nicht.
 
-- **Samsung:** Einstellungen → Akku → Hintergrund-Nutzungslimits → **„Nie inaktive Apps“** → Zeitwächter hinzufügen.
+- **Samsung:** Einstellungen → Akku → Hintergrund-Nutzungslimits → **„Nie inaktive Apps“** → ClockOwl hinzufügen.
 - **Xiaomi / Redmi / POCO:** App-Info → **Autostart an**, Akku-Sparmodus → **„Keine Einschränkungen“**.
-- **Huawei / Honor:** Einstellungen → Akku → App-Start → Zeitwächter → **manuell verwalten, alles an**.
+- **Huawei / Honor:** Einstellungen → Akku → App-Start → ClockOwl → **manuell verwalten, alles an**.
 - **OnePlus / Oppo / Realme:** App-Info → Akkunutzung → **„Hintergrundaktivität zulassen“**.
 - **Google Pixel:** Mit Knopf 3 ist alles erledigt.
 
@@ -191,6 +195,22 @@ Genaue Anleitungen pro Modell findest du auf <https://dontkillmyapp.com>.
 - **Erkennung hat nicht geklappt:** **„Jetzt eingestempelt“** oder **„Startzeit festlegen“** tippen.
 - **Früher ausgestempelt:** In der Benachrichtigung **„Ausgestempelt“** tippen, dann kommen keine Warnungen mehr.
 - **Dark-Modus:** Die App folgt automatisch der Handy-Einstellung (Einstellungen → Display → Dunkles Design).
+
+### Die Eule – seit Version 3.0
+
+Oben auf **„Heute“** sitzt dein Maskottchen und zeigt dir auf einen Blick, wie es steht:
+
+| Stimmung | Wann |
+|---|---|
+| **Wartet** und umarmt ihre Uhr | Du bist noch nicht eingestempelt |
+| **Entspannt** mit Kaffeetasse | Eingestempelt, noch mehr als 60 Min. bis zur Grenze. Auch an ganzen freien Tagen (Urlaub, Flextime, FZA) |
+| **Nervös** mit Schweißtropfen | Noch höchstens 60 Min. bis zur Grenze |
+| **Alarm**, die Glocke klingelt | Noch höchstens 15 Min. oder schon über der Grenze (gleichzeitig mit dem roten Warnkasten) |
+| **Schläft** mit Zipfelmütze | Heute schon ausgestempelt, der rote Ruhezeit-Kasten ist zu sehen, oder nachts von 22 bis 5 Uhr |
+
+- Die Uhr in ihren Flügeln geht richtig, und ihr Ring füllt sich genauso wie der große Ring darunter.
+- Auch in den Meldungen „Angekommen“, bei den Warnungen vor der Grenze und bei der Ruhezeit-Warnung ist sie zu sehen.
+- Die Zeiten 60 und 15 Min. stehen in `Eule.java` und lassen sich dort leicht ändern.
 
 ### Motivationssprüche
 
@@ -459,6 +479,8 @@ Zeitwaechter/
 │  │  ├─ SessionManager.java    Die Logik: Start, Ende, Grenze berechnen, Warnungen planen
 │  │  ├─ Ruhezeit.java          Prüft beim Ausstempeln die 11 Stunden Ruhezeit bis zum nächsten Morgen
 │  │  ├─ RuhezeitSettings.java  Einstellungsseite „Ruhezeit (11 h)“
+│  │  ├─ Eule.java              Das Maskottchen: welche Stimmung wann, zeichnet die Uhr live
+│  │  ├─ EuleView.java          Die Eule oben auf „Heute“
 │  │  ├─ GeofenceHelper.java    Richtet den Kreis um den Arbeitsort ein
 │  │  ├─ GeofenceReceiver.java  Wird beim Betreten/Verlassen aufgerufen
 │  │  ├─ AlarmReceiver.java     Wird zu den Warnzeiten aufgerufen

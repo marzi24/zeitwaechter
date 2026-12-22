@@ -226,7 +226,7 @@ final class HomeRoute {
         PendingIntent pi = PendingIntent.getActivity(c, 42, mapsIntent(c),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification n = new Notification.Builder(c, CH_LIVE)
-                .setSmallIcon(R.drawable.ic_stat_clock)
+                .setSmallIcon(R.drawable.ic_stat_eule)
                 .setColor(0xFF1E5AA8)
                 .setContentTitle(title)
                 .setContentText(text)
@@ -234,7 +234,7 @@ final class HomeRoute {
                 .setOnlyAlertOnce(true)
                 .setShowWhen(true)
                 .setContentIntent(pi)
-                .addAction(new Notification.Action.Builder(Icon.createWithResource(c, R.drawable.ic_stat_clock),
+                .addAction(new Notification.Action.Builder(Icon.createWithResource(c, R.drawable.ic_stat_eule),
                         travelEmoji(travel(c)) + " Route starten", pi).build())
                 .build();
         nm.notify(ID_LIVE, n);
@@ -305,7 +305,7 @@ final class HomeRoute {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         Notifier.createChannels(c);
         Notification.Builder b = new Notification.Builder(c, Notifier.CH_INFO)
-                .setSmallIcon(R.drawable.ic_stat_clock)
+                .setSmallIcon(R.drawable.ic_stat_eule)
                 .setColor(0xFF1E5AA8)
                 .setContentTitle(title)
                 .setContentText(text)
@@ -316,7 +316,7 @@ final class HomeRoute {
             PendingIntent pi = PendingIntent.getActivity(c, 40, mapsIntent(c),
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             b.setContentIntent(pi);
-            b.addAction(new Notification.Action.Builder(Icon.createWithResource(c, R.drawable.ic_stat_clock),
+            b.addAction(new Notification.Action.Builder(Icon.createWithResource(c, R.drawable.ic_stat_eule),
                     travelEmoji(travel(c)) + " Route starten", pi).build());
         } else {
             Intent open = new Intent(c, MainActivity.class);

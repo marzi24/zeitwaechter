@@ -441,7 +441,7 @@ final class SettingsTab {
     private void showVersion() {
         try {
             String name = a.getPackageManager().getPackageInfo(a.getPackageName(), 0).versionName;
-            tvVersion.setText("Zeitwächter " + name);
+            tvVersion.setText("ClockOwl " + name);
         } catch (Exception e) {
             tvVersion.setText("");
         }

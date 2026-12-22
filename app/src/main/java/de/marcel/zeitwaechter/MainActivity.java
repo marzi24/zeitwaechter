@@ -63,6 +63,7 @@ public class MainActivity extends Activity {
     private Button btnStart, btnEnd, btnDiscard;
     private RingView ring;
     private WeekBarsView weekBars;
+    private EuleView eule;
 
     // Navigation
     private View scrollHeute, scrollZeit, scrollSettings, scrollDetail, fab;
@@ -116,6 +117,7 @@ public class MainActivity extends Activity {
         btnDiscard = findViewById(R.id.btnDiscard);
         ring = findViewById(R.id.ringView);
         weekBars = findViewById(R.id.weekBars);
+        eule = findViewById(R.id.eule);
 
         scrollHeute = findViewById(R.id.scrollHeute);
         scrollZeit = findViewById(R.id.scrollZeit);
@@ -339,15 +341,16 @@ public class MainActivity extends Activity {
         handler.postDelayed(this::refreshAll, 1500);
     }
 
-    /** Roter Kasten oben: Die 11 Stunden Ruhezeit reichen nicht bis zum Arbeitsbeginn morgen früh. */
-    private void refreshRest(long now) {
+    /** Roter Kasten oben: Die 11 Stunden Ruhezeit reichen nicht bis zum Arbeitsbeginn morgen früh. Gibt zurück, ob er zu sehen ist. */
+    private boolean refreshRest(long now) {
         Ruhezeit.Info rest = Ruhezeit.current(this, now);
         OvertimeTab.show(restCard, rest != null);
-        if (rest == null) return;
+        if (rest == null) return false;
         tvRestTitle.setText("Ruhezeit läuft bis " + Ruhezeit.when(rest.restEnd));
         tvRestText.setText("Ausgestempelt " + Fmt.time(rest.out) + " Uhr + 11 h Ruhe.\n"
                 + Ruhezeit.missingText(rest) + " – frühestens " + Fmt.time(rest.restEnd)
                 + " Uhr wieder einstempeln.\nNoch " + Fmt.duration(rest.restEnd - now) + " Ruhe.");
+        return true;
     }
 
     private void refreshStatus() {
@@ -361,7 +364,8 @@ public class MainActivity extends Activity {
 
         tvDate.setText(capitalize(DATE_LONG.format(LocalDate.now())));
         OvertimeTab.show(setupHint, !settings.setupComplete());
-        refreshRest(now);
+        boolean resting = refreshRest(now);
+        eule.set(Eule.stimmung(t, active, resting, now), t.progress);
 
         int ok = getColor(R.color.ok);
         int danger = getColor(R.color.danger);
@@ -427,7 +431,7 @@ public class MainActivity extends Activity {
             }
 
             // ---- Warnbanner ----
-            boolean alarm = left <= 15 * Work.MIN;
+            boolean alarm = left <= Eule.ALARM_MIN * Work.MIN;
             OvertimeTab.show(alertCard, alarm);
             if (alarm) {
                 tvAlertTitle.setText(left > 0 ? "Gleich ausstempeln!" : "Grenze überschritten!");

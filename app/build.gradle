@@ -7,11 +7,13 @@ android {
     compileSdk = 35
 
     defaultConfig {
+        // Bleibt trotz des neuen Namens „ClockOwl“ gleich – sonst wäre es für Android eine
+        // andere App, und Einstellungen und Verlauf wären weg.
         applicationId = 'de.marcel.zeitwaechter'
         minSdk = 26
         targetSdk = 35
-        versionCode = 20
-        versionName = '2.8'
+        versionCode = 21
+        versionName = '3.0'
     }
 
     // Signatur: Der Schlüssel liegt NICHT mehr offen im Repository.

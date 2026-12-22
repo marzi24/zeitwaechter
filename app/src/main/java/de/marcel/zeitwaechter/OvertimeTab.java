@@ -832,7 +832,7 @@ final class OvertimeTab {
 
         Intent send = new Intent(Intent.ACTION_SEND);
         send.setType("text/plain");
-        send.putExtra(Intent.EXTRA_SUBJECT, "Zeitwächter Arbeitszeit");
+        send.putExtra(Intent.EXTRA_SUBJECT, "ClockOwl Arbeitszeit");
         send.putExtra(Intent.EXTRA_TEXT, csv.toString());
         a.startActivity(Intent.createChooser(send, "Arbeitszeit teilen"));
     }

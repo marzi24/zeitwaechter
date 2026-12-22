@@ -188,6 +188,16 @@ write_prefs(prefs(hist, True, ms(n - timedelta(hours=9, minutes=34)), latest_out
 launch(0)
 shot("2_heute_plus")
 
+# 2b) Heute – Eule nervös (noch 45 Min. bis zur Grenze)
+write_prefs(prefs(hist, True, ms(n - timedelta(hours=10)), latest_out=-1, ot_start=ot_start))
+launch(0)
+shot("2b_heute_nervoes")
+
+# 2c) Name und Symbol in den Android-Einstellungen
+adb("shell", "am", "start", "-a", "android.settings.APPLICATION_DETAILS_SETTINGS", "-d", f"package:{PKG}")
+time.sleep(4)
+shot("2c_app_info")
+
 # 3) Arbeitszeit oben und unten
 launch(1)
 shot("3_arbeitszeit")
