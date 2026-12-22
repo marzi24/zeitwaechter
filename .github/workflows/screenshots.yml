@@ -1,12 +1,9 @@
 # Startet einen Android-Emulator, installiert die App mit Beispieldaten und macht Screenshots.
-# Wird nur von Hand gestartet (Reiter "Actions" → "Screenshots" → "Run workflow")
-# oder durch einen Push auf den Zweig "screenshots".
+# Wird nur von Hand gestartet (Reiter "Actions" → "Screenshots" → "Run workflow").
 name: Screenshots
 
 on:
   workflow_dispatch:
-  push:
-    branches: [screenshots]
 
 permissions:
   contents: write

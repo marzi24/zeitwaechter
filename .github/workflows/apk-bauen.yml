@@ -7,12 +7,10 @@ on:
   workflow_dispatch:
 
 # Erlaubt dem Bauauftrag, das Release "Neueste Version" anzulegen
-# und beim allerersten Lauf die verschlüsselten Schlüssel abzulegen
 permissions:
   contents: write
 
-# Nie zwei Bauaufträge für denselben Zweig gleichzeitig (sonst könnten beim
-# allerersten Lauf zwei verschiedene neue Schlüssel entstehen)
+# Nie zwei Bauaufträge für denselben Zweig gleichzeitig
 concurrency:
   group: apk-bauen-${{ github.ref }}
   cancel-in-progress: false
@@ -34,11 +32,9 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       # Signaturschlüssel: liegen nur verschlüsselt im Repository (Ordner app/signing/):
-      #   alt.keystore.enc = der ursprüngliche Schlüssel (lag bis Version 2.6 offen im Repository)
+      #   alt.keystore.enc = der ursprüngliche Schlüssel (bis Version 2.6)
       #   neu.keystore.enc = der neue Schlüssel, der ab Version 2.7 gilt
       # Entschlüsselt werden sie nur hier im Bau mit dem GitHub-Secret SIGNIER_PASSWORT.
-      # Beim allerersten Lauf auf "main" wird der neue Schlüssel erzeugt, beide werden
-      # verschlüsselt abgelegt und die offene Schlüsseldatei wird aus dem Repository gelöscht.
       - name: Signaturschlüssel vorbereiten
         id: schluessel
         env:
@@ -54,38 +50,12 @@ jobs:
             exit 0
           fi
 
-          if [ ! -f app/signing/neu.keystore.enc ]; then
-            if [ "$GITHUB_REF" != "refs/heads/main" ]; then
-              echo "::warning::Die Schlüssel werden nur auf main eingerichtet – Testbau nur mit Test-Schlüssel."
-              echo "signiert=nein" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-            if [ ! -f app/zeitwaechter.keystore ]; then
-              echo "::error::Der alte Schlüssel app/zeitwaechter.keystore fehlt – ohne ihn lassen sich Updates nicht mehr drüber installieren."
+          for DATEI in alt neu; do
+            if [ ! -f "app/signing/$DATEI.keystore.enc" ]; then
+              echo "::error::app/signing/$DATEI.keystore.enc fehlt – ohne diese Datei lassen sich Updates nicht mehr drüber installieren."
               exit 1
             fi
-            echo "Erster Lauf: neuen Schlüssel erzeugen, beide verschlüsselt ablegen"
-            # Alter Schlüssel bekommt statt des bekannten Passworts das Secret
-            cp app/zeitwaechter.keystore "$RUNNER_TEMP/alt-neu-verpackt.keystore"
-            keytool -storepasswd -keystore "$RUNNER_TEMP/alt-neu-verpackt.keystore" \
-              -storepass ENTFERNT -new "$SIGNIER_PASSWORT"
-            keytool -genkeypair -keystore "$RUNNER_TEMP/neu-erzeugt.keystore" -storetype PKCS12 \
-              -storepass "$SIGNIER_PASSWORT" -keypass "$SIGNIER_PASSWORT" \
-              -alias zeitwaechter2 -keyalg RSA -keysize 4096 -validity 20000 \
-              -dname "CN=Zeitwaechter, O=Marcel, C=DE"
-            mkdir -p app/signing
-            openssl enc -aes-256-cbc -pbkdf2 -iter 300000 -salt \
-              -in "$RUNNER_TEMP/alt-neu-verpackt.keystore" -out app/signing/alt.keystore.enc -pass env:SIGNIER_PASSWORT
-            openssl enc -aes-256-cbc -pbkdf2 -iter 300000 -salt \
-              -in "$RUNNER_TEMP/neu-erzeugt.keystore" -out app/signing/neu.keystore.enc -pass env:SIGNIER_PASSWORT
-            rm -f "$RUNNER_TEMP/alt-neu-verpackt.keystore" "$RUNNER_TEMP/neu-erzeugt.keystore"
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git rm -q app/zeitwaechter.keystore
-            git add app/signing/alt.keystore.enc app/signing/neu.keystore.enc
-            git commit -m "Schlüssel verschlüsselt abgelegt, offene Schlüsseldatei entfernt"
-            git push
-          fi
+          done
 
           # Beide Schlüssel nur für diesen Bau entschlüsseln (liegen außerhalb des Repositorys)
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 300000 \

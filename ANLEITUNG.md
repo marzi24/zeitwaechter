@@ -507,16 +507,18 @@ Jede APK wird mit einem Schlüssel unterschrieben. Das Handy installiert ein Upd
 dem passenden Schlüssel unterschrieben ist. So kann niemand eine fremde APK über deine App drüber
 installieren.
 
-**Was sich geändert hat:** Bis Version 2.6 lag der Schlüssel samt Passwort offen im Repository.
-Seit das Repository öffentlich ist, hätte ihn jeder kopieren können. Deshalb:
+**So ist es gelöst:**
 
-- Es gibt einen **neuen Schlüssel**. Beide Schlüssel liegen nur noch **verschlüsselt** im Ordner
-  `app/signing/` (`alt.keystore.enc`, `neu.keystore.enc`).
+- Seit Version 2.7 gibt es einen **neuen Schlüssel**. Der alte und der neue Schlüssel liegen nur
+  **verschlüsselt** im Ordner `app/signing/` (`alt.keystore.enc`, `neu.keystore.enc`).
 - Entschlüsselt werden sie nur während des Baus auf GitHub, mit dem GitHub-Secret **`SIGNIER_PASSWORT`**.
 - Der alte Schlüssel bestätigt in jeder APK, dass der neue ihn ablöst (Schlüsselwechsel mit Übergabe).
-  Deshalb lässt sich Version 2.7 ganz normal drüber installieren, **Einstellungen und Verlauf bleiben**.
-- Nach dem Update auf 2.7 nimmt dein Handy keine APK mehr an, die nur mit dem alten Schlüssel
-  unterschrieben ist. Der alte, öffentlich gewordene Schlüssel ist damit wertlos.
+  Deshalb lassen sich Updates ganz normal drüber installieren, **Einstellungen und Verlauf bleiben**.
+- Ab Version 2.7 nimmt dein Handy (ab Android 9) keine APK mehr an, die nur mit dem alten Schlüssel
+  unterschrieben ist. Der alte Schlüssel ist damit wertlos.
+- Mit Version 3.0.1 wurde der alte, früher offen abgelegte Schlüssel auch aus der Git-Historie entfernt.
+
+**Die beiden Dateien in `app/signing/` nie löschen** – ohne sie bricht der Bau mit einer Fehlermeldung ab.
 
 **Das GitHub-Secret anlegen (einmalig):**
 
@@ -529,10 +531,5 @@ Seit das Repository öffentlich ist, hätte ihn jeder kopieren können. Deshalb:
 Geht es verloren, lassen sich die Schlüssel nicht mehr entschlüsseln und Updates nicht mehr drüber
 installieren (dann bliebe nur Deinstallieren, und die Daten wären weg).
 
-**Beim allerersten Bau mit Secret** erzeugt GitHub den neuen Schlüssel, legt beide verschlüsselt ab und
-löscht die offene Datei `app/zeitwaechter.keystore`. Das sieht man als zusätzlichen Commit
-„Schlüssel verschlüsselt abgelegt …“ von *github-actions*. Danach werden nur noch die vorhandenen
-Schlüssel benutzt.
-
-Baust du auf einem anderen Zweig als `main` oder ohne Secret, entsteht nur ein Testbau mit
-Test-Schlüssel. Der eignet sich zum Prüfen des Codes, aber nicht zum Drüberinstallieren.
+Auf anderen Zweigen als `main` entsteht nur ein Testbau ohne Release. Fehlt dort das Secret, ist er nur mit
+einem Test-Schlüssel unterschrieben und lässt sich nicht drüber installieren.
